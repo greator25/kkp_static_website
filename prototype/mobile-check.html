@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKP – Mobile Check</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Viewer only: shows a prototype page inside phone frames so mobile alignment can be checked side by side. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Barlow',sans-serif;background:#e9eef5;color:#0F1E33;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 24px;background:#0B3C8C;color:#fff}
+header h1{font-size:1.15rem;font-weight:700;margin-right:auto}
+header label{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:8px}
+header select,header button{font:600 .9rem 'Barlow',sans-serif;border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
+header select{background:#fff;color:#0B3C8C}
+header button{background:linear-gradient(90deg,#FFB800,#FF6A00);color:#fff}
+.phones{display:flex;gap:36px;justify-content:center;align-items:flex-start;padding:28px 24px 48px;overflow-x:auto}
+.device{flex-shrink:0;text-align:center}
+.device b{display:block;margin-bottom:10px;font-size:.95rem}
+.device small{display:block;color:#5B6B82;font-size:.8rem;margin-top:-6px;margin-bottom:10px}
+.frame{background:#14161a;border-radius:42px;padding:12px;box-shadow:0 24px 50px rgba(0,0,0,.22)}
+.frame iframe{display:block;border:0;border-radius:30px;background:#fff;height:760px}
+</style>
+</head>
+<body>
+<header>
+  <h1>KKP Transports – Mobile check</h1>
+  <label>Page
+    <select id="page">
+      <option value="reference-mobile.html">Mobile copy (fixed)</option>
+      <option value="reference-style.html">Current prototype (unchanged)</option>
+    </select>
+  </label>
+  <label>Jump to
+    <select id="jump">
+      <option value="home">Top</option><option value="story">Our Story</option><option value="about">About</option>
+      <option value="services">Services</option><option value="fleet">Our Fleet</option><option value="careers">Careers</option>
+      <option value="clients">Clients</option><option value="contact">Contact / Footer</option>
+    </select>
+  </label>
+  <button id="reload">Reload phones</button>
+</header>
+<div class="phones">
+  <div class="device"><b>360 px</b><small>Most Android phones</small><div class="frame"><iframe data-w="360" style="width:360px" title="360px phone"></iframe></div></div>
+  <div class="device"><b>375 px</b><small>iPhone SE / small iPhone</small><div class="frame"><iframe data-w="375" style="width:375px" title="375px phone"></iframe></div></div>
+  <div class="device"><b>414 px</b><small>Large iPhone</small><div class="frame"><iframe data-w="414" style="width:414px" title="414px phone"></iframe></div></div>
+</div>
+<script>
+const frames=[...document.querySelectorAll('iframe')], pageSel=document.getElementById('page'), jumpSel=document.getElementById('jump');
+const load=()=>frames.forEach(f=>f.src=pageSel.value+'?theme=original');
+pageSel.addEventListener('change',load);
+document.getElementById('reload').addEventListener('click',load);
+jumpSel.addEventListener('change',()=>frames.forEach(f=>{
+  try{ const d=f.contentDocument, el=d.getElementById(jumpSel.value); d.documentElement.style.scrollBehavior='auto';
+       if(el){ el.scrollIntoView({block:'start'}); f.contentWindow.scrollBy(0,-70); } }catch(e){}
+}));
+load();
+</script>
+</body>
+</html>
