@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKP Transports – Prototype (Mobile)</title>
+<link rel="icon" href="assets/kkp-logo.webp">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== KKP colour palette (same as the main prototype) ===== */
+:root{
+  --navy:#0B3C8C; --blue:#0A6FC2; --sky:#12A7E6;
+  --amber:#FFB800; --orange:#FF6A00; --red:#E31E24;
+  --ink:#0F1E33; --muted:#5B6B82; --line:#E3EAF3; --bg:#fff;
+  --bg-soft:color-mix(in srgb,var(--sky) 5%,#fff);
+  --warm:color-mix(in srgb,var(--amber) 12%,#fff);
+  --orange-soft:color-mix(in srgb,var(--orange) 12%,#fff);
+  --dark:color-mix(in srgb,var(--navy) 55%,#000);
+  --grad-blue:linear-gradient(135deg,var(--navy) 0%,var(--blue) 55%,var(--sky) 100%);
+  --grad-pin:linear-gradient(180deg,var(--amber) 0%,var(--orange) 100%);
+  --grad-pin-x:linear-gradient(90deg,var(--amber) 0%,var(--orange) 100%);
+  --shadow:0 14px 36px color-mix(in srgb,var(--navy) 12%,transparent);
+  --head:'Barlow','Noto Sans Tamil','Noto Sans Devanagari',sans-serif;
+  --body:'Barlow','Noto Sans Tamil','Noto Sans Devanagari',sans-serif;
+  --r:20px;
+}
+:root[data-theme="royal"]   {--navy:#0A2A6B;--blue:#1546A8;--sky:#2F7BEA;--amber:#FFC233;--orange:#F57C00;--red:#D3132A}
+:root[data-theme="ocean"]   {--navy:#073B5C;--blue:#0B7BAF;--sky:#1FC0E8;--amber:#FFB400;--orange:#FF8A00;--red:#E5302D}
+:root[data-theme="sunset"]  {--navy:#0E3A80;--blue:#1060B8;--sky:#3C9BE0;--amber:#FF9F1C;--orange:#F2541B;--red:#C8102E}
+:root[data-theme="midnight"]{--navy:#08224F;--blue:#0D4E9C;--sky:#1489D1;--amber:#F5B301;--orange:#E86A10;--red:#D7191F}
+:root[data-theme="fresh"]   {--navy:#1450B4;--blue:#1E88E5;--sky:#29B6F6;--amber:#FFCA28;--orange:#FF7043;--red:#F4333B}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{font-family:var(--body);color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px;overflow-x:hidden}
+body.lang-ta{--body:'Noto Sans Tamil','Barlow',sans-serif;--head:'Noto Sans Tamil','Barlow',sans-serif;font-size:15px}
+body.lang-hi{--body:'Noto Sans Devanagari','Barlow',sans-serif;--head:'Noto Sans Devanagari','Barlow',sans-serif}
+img,video{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+section{position:relative}
+.pad{padding:96px 0}
+h2.big{font:400 clamp(1.9rem,3.4vw,2.7rem)/1.2 var(--head);color:var(--ink)}
+h2.big b{font-weight:700;color:var(--navy)}
+.center{text-align:center}
+
+/* Pill buttons */
+.pill-btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font:700 .95rem var(--head);border:0;cursor:pointer;transition:transform .2s, box-shadow .2s, background .2s}
+.pill-btn:hover{transform:translateY(-2px)}
+.pb-orange{background:var(--grad-pin-x);color:#fff;box-shadow:0 8px 18px color-mix(in srgb,var(--orange) 35%,transparent)}
+.pb-white{background:#fff;color:var(--ink)}
+.pb-sm{padding:8px 14px;font-size:.82rem}
+
+/* ===== Scroll reveal (fade up / left / right / down) ===== */
+[data-reveal]{opacity:0;transition:opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+[data-reveal="up"]{transform:translateY(40px)}
+[data-reveal="down"]{transform:translateY(-30px)}
+[data-reveal="left"]{transform:translateX(50px)}
+[data-reveal="right"]{transform:translateX(-50px)}
+[data-reveal="zoom"]{transform:scale(.9)}
+[data-reveal="up-left"]{transform:translate(40px,40px)}
+[data-reveal="up-right"]{transform:translate(-40px,40px)}
+
+/* ===== Route lines with moving trucks (decoration) ===== */
+.route{position:absolute;pointer-events:none;z-index:0;line-height:0}
+.route svg{overflow:visible;display:block}
+.route .ln{fill:none;stroke:currentColor;stroke-width:1.5;opacity:.45}
+.route .dot{fill:currentColor;opacity:.6}
+.has-route{position:relative;overflow:hidden}
+.has-route > .wrap{position:relative;z-index:1}
+.rt-tl{top:0;left:0;color:var(--orange)}
+.rt-tr{top:0;right:0;color:var(--orange)}
+.rt-bl{bottom:0;left:0;color:#fff}
+.rt-bl .ln{opacity:.75;stroke-width:2}
+.rt-dark{color:#fff}
+@media (max-width:820px){.rt-tl,.rt-tr{opacity:.5}}
+
+/* Footer route band: lines run down into the divider, like the template */
+.f-route{position:relative;height:150px;overflow:hidden;color:#fff}
+.f-route .route{left:0;bottom:-1px}
+
+/* ===== Truck loading screen (shown briefly when the page opens) ===== */
+.loader{position:fixed;inset:0;z-index:200;background:#fff;display:grid;place-items:center;transition:opacity .5s,visibility .5s}
+.loader.done{opacity:0;visibility:hidden}
+.ld{position:relative;width:240px;height:150px;overflow:hidden}
+.ld-logo{width:120px;height:86px;margin:0 auto 6px;background:url(assets/kkp-logo.webp) -13px -6px/150px auto no-repeat}
+.ld-scene{position:relative;height:60px}
+.ld-road span{position:absolute;height:2px;border-radius:2px;background:var(--line);left:100%}
+.ld-road span:nth-child(1){top:8px;width:60px;animation:bgLine .8s linear infinite}
+.ld-road span:nth-child(2){top:22px;width:40px;animation:bgLine .65s .2s linear infinite}
+.ld-road span:nth-child(3){top:38px;width:80px;animation:bgLine 1s .1s linear infinite}
+.ld-road span:nth-child(4){top:52px;width:50px;background:var(--navy);opacity:.25;animation:bgLine .7s .3s linear infinite}
+@keyframes bgLine{0%{left:100%;opacity:1}100%{left:-90px;opacity:0}}
+.ld-truck{position:absolute;left:50%;top:6px;width:96px;margin-left:-48px;animation:truckBounce .35s linear infinite}
+.ld-truck .wh{animation:wheelMove .35s linear infinite}
+.ld-speed span{position:absolute;left:58px;height:2px;border-radius:2px;background:var(--orange)}
+.ld-speed span:nth-child(1){top:18px;width:18px;animation:shortLine .5s linear infinite}
+.ld-speed span:nth-child(2){top:28px;width:12px;animation:shortLine .35s linear infinite}
+.ld-speed span:nth-child(3){top:38px;width:22px;animation:shortLine .6s linear infinite}
+@keyframes truckBounce{0%{transform:translate(1px,1px)}20%{transform:translate(-1px,0)}40%{transform:translate(1px,-1px)}60%{transform:translate(-1px,1px)}80%{transform:translate(1px,0)}100%{transform:translate(1px,1px)}}
+@keyframes wheelMove{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
+@keyframes shortLine{0%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(-35px)}}
+
+/* ===== Scroll-down cue under the banner ===== */
+.scroll-cue{display:flex;flex-direction:column;align-items:center;margin:18px auto 0;width:40px;padding:6px 0}
+.scroll-cue span{display:block;width:16px;height:16px;border-bottom:3px solid var(--orange);border-right:3px solid var(--orange);transform:rotate(45deg);margin:-6px;animation:cue 2s infinite}
+.scroll-cue span:nth-child(2){animation-delay:-.2s}
+.scroll-cue span:nth-child(3){animation-delay:-.4s}
+@keyframes cue{0%{opacity:0;transform:rotate(45deg) translate(-12px,-12px)}50%{opacity:1}100%{opacity:0;transform:rotate(45deg) translate(12px,12px)}}
+
+@media (prefers-reduced-motion:reduce){.loader{display:none}.scroll-cue span,.ld *{animation:none!important}}
+[data-reveal].in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+/* ===== Floating pill navigation (stays fixed while scrolling) ===== */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 6px 24px rgba(0,0,0,.10);transition:box-shadow .3s, top .3s;max-width:calc(100% - 24px)}
+.nav.scrolled{top:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.nav-logo{display:flex;align-items:center;gap:6px;margin-right:14px}
+.nav-logo .mark{width:62px;height:44px;background:url(assets/kkp-logo.webp) -11px -5px/83px auto no-repeat}
+.nav-logo span{font:800 .72rem var(--head);letter-spacing:.14em;color:var(--red);padding-top:16px}
+.nav ul{display:flex;list-style:none;gap:2px}
+.nav ul a{display:block;padding:10px 13px;border-radius:999px;font:600 .92rem var(--head);color:var(--ink);white-space:nowrap;transition:background .2s,color .2s}
+.nav ul a:hover{background:var(--bg-soft);color:var(--blue)}
+.nav ul a.active{color:var(--blue)}
+.nav .lang{display:flex;gap:2px;margin:0 6px;background:var(--bg-soft);border-radius:999px;padding:3px}
+.nav .lang button{border:0;background:none;padding:6px 9px;border-radius:999px;font:700 .75rem var(--body);color:var(--muted);cursor:pointer}
+.nav .lang button.active{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.nav .pill-btn{white-space:nowrap}
+.burger{display:none;border:0;background:var(--bg-soft);width:42px;height:42px;border-radius:50%;font-size:1.1rem;color:var(--navy);cursor:pointer}
+
+/* Mobile drawer */
+.drawer{position:fixed;inset:0;z-index:90;pointer-events:none}
+.drawer .shade{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .3s}
+.drawer .panel{position:absolute;top:0;right:0;bottom:0;width:min(320px,85vw);background:#fff;padding:22px;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column;gap:6px;overflow:auto}
+.drawer.open{pointer-events:auto}
+.drawer.open .shade{opacity:1}
+.drawer.open .panel{transform:none}
+.drawer .close{align-self:flex-end;border:0;background:var(--bg-soft);width:40px;height:40px;border-radius:50%;font-size:1.2rem;cursor:pointer;color:var(--ink)}
+.drawer a.dl{padding:13px 4px;border-bottom:1px solid var(--line);font:600 1.05rem var(--head)}
+.drawer .lang{display:flex;gap:6px;margin:14px 0}
+.drawer .lang button{flex:1;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px;font:700 .85rem var(--body);cursor:pointer}
+.drawer .lang button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ===== Hero: rounded video card with centred title ===== */
+.hero{padding:90px 20px 0}
+/* Same shape as the video (1920x1080 = 16:9) so nothing in the video is cut */
+.hero-card{position:relative;max-width:1180px;margin:0 auto;border-radius:24px;overflow:hidden;background:var(--grad-blue)}
+/* video area: same 16:9 shape as the video, nothing placed over the picture */
+.hero-media{position:relative;aspect-ratio:16/9;background:var(--navy);container-type:inline-size}
+.hero-media video,.hero-media .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* headline, badge and subtitle sit in a strip below the video */
+.hero-title{position:relative;z-index:2;text-align:center;color:#fff;padding:30px 24px 34px}
+@keyframes heroIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+.hero-title{animation:heroIn .9s .2s both}
+.hero-media > .snd-pill{top:auto;bottom:16px;right:16px}
+@media (prefers-reduced-motion:reduce){.hero-title{animation:none}}
+.hero-title h1{font:700 clamp(1.9rem,4vw,3.2rem)/1.15 var(--head)}
+.hero-title h1 em{font-style:normal;color:var(--amber)}
+.hero-title p{margin-top:12px;font-size:1.08rem;opacity:.92}
+.hero-badge{position:relative;margin-bottom:14px;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);color:#fff;padding:8px 14px;border-radius:999px;font-size:.85rem}
+.hero-badge i{color:var(--amber)}
+/* Logo on the banner video (video is 1920x1080; numbers below are in video pixels).
+   - .vl-patch: a circle in the video band's own colour that hides the video's gold logo
+     (gold logo: centre 122,122, ~243px across).
+   - .vl-disc: your KKP logo on white, fully inside the 260px-tall band with a 20px gap
+     (centre 130,130, 220px across), clear of the rounded corner.
+   The whole layer slides in/out with the video's own logo (see script). */
+.vid-logo{position:absolute;left:0;top:0;width:100%;aspect-ratio:16/9;z-index:1;pointer-events:none;opacity:0;will-change:transform,opacity}
+/* Theme-coloured title band over the video's gold band (video band: top 260 of 1080px).
+   Words and curve follow the video: "KKP Transports" with curve on the right until 7.3s,
+   then "Our Expertise" with the curve gliding to the left. */
+.vid-band{position:absolute;left:0;top:0;width:100%;height:24.1%;background:var(--navy);z-index:1;opacity:0;transition:opacity .2s;pointer-events:none;overflow:hidden}
+.vid-band.show{opacity:1}
+.vb-shape{position:absolute;inset:0;background:var(--grad-pin-x);clip-path:polygon(72.4% 0,100% 0,100% 100%,79.7% 100%);transition:clip-path .9s cubic-bezier(.6,0,.3,1)}
+.vid-band.p2 .vb-shape{clip-path:polygon(0 0,40.6% 0,33.3% 100%,0 100%)}
+.vb-t{position:absolute;top:50%;transform:translateY(-50%);font:800 6.1cqw/1 'Montserrat',sans-serif;color:#fff;white-space:nowrap;transition:opacity .5s}
+.vb-t em{font-style:normal;color:var(--amber)}
+.vb-t1{left:14.6%}
+.vb-t2{right:10.4%;opacity:0}
+.vid-band.p2 .vb-t1{opacity:0}
+.vid-band.p2 .vb-t2{opacity:1}
+.vid-logo{z-index:2}
+.vl-disc{position:absolute;left:1.042%;top:1.852%;width:11.458%;aspect-ratio:1;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.vl-disc img{position:absolute;width:96.6%;max-width:none;left:50%;top:14.6%;transform:translateX(-50%)}
+
+/* "Tap for sound" pill used on both videos */
+.snd-pill{position:absolute;right:18px;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 15px;background:rgba(15,30,51,.55);backdrop-filter:blur(6px);color:#fff;font:700 .85rem var(--head);cursor:pointer;animation:nudge 2.6s ease-in-out infinite}
+.snd-pill i{color:var(--amber)}
+.snd-pill.on{animation:none;background:rgba(15,30,51,.35)}
+.snd-pill:hover{background:rgba(15,30,51,.75)}
+@keyframes nudge{0%,80%,100%{transform:none}86%{transform:scale(1.08)}92%{transform:scale(.97)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.snd-pill{animation:none}}
+
+/* ===== Intro split: headline + quote card ===== */
+.intro{padding:80px 0 70px;overflow:hidden}
+.intro .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.intro-left{position:relative;padding-left:120px;min-height:260px;display:flex;align-items:center}
+.intro-left svg{position:absolute;left:-60px;top:50%;transform:translateY(-50%);width:230px;opacity:.9}
+.intro-left h2{font:400 clamp(1.8rem,3.2vw,2.6rem)/1.3 var(--head);color:var(--ink)}
+.intro-left h2 b{font-weight:700;color:var(--navy)}
+.intro-left h2 span{color:var(--red);font-weight:700}
+.quote-card{background:var(--dark);color:#fff;border-radius:16px;padding:32px}
+.quote-card h3{font:600 1.35rem var(--head);margin-bottom:16px}
+.toggle{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-radius:999px;padding:3px;margin-bottom:16px}
+.toggle button{border:0;background:none;padding:10px;border-radius:999px;font:600 .9rem var(--head);color:var(--ink);cursor:pointer}
+.toggle button.active{background:var(--grad-pin-x);color:#fff}
+.qc-pane{display:none}
+.qc-pane.active{display:block}
+.qc-pane a{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border-radius:999px;padding:11px 18px;margin-bottom:8px;font-weight:600;transition:background .2s}
+.qc-pane a:hover{background:rgba(255,255,255,.16)}
+.qc-pane a i{color:var(--amber)}
+.quote-card .pill-btn{margin:14px auto 0;display:flex;width:max-content}
+
+/* ===== Stats strip ===== */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);max-width:none;padding:0}
+.stat{padding:44px 36px;border-right:1px solid var(--line);position:relative;transition:background .35s}
+.stat:last-child{border-right:0}
+.stat::before{content:'';position:absolute;inset:0;background:linear-gradient(225deg,color-mix(in srgb,var(--amber) 55%,transparent) 0%,transparent 55%);opacity:0;transition:opacity .35s}
+.stat.hot::before,.stats .wrap:hover .stat:hover::before{opacity:1}
+.stats .wrap:hover .stat.hot:not(:hover)::before{opacity:0}
+.stat.hot,.stat:hover{box-shadow:inset 0 0 0 1px var(--amber)}
+.stats .wrap:hover .stat.hot:not(:hover){box-shadow:none}
+.stat b{position:relative;display:block;font:600 2.1rem var(--head);color:var(--navy)}
+.stat span{position:relative;color:var(--muted);font-size:.95rem}
+
+/* ===== Our Story (YouTube) ===== */
+.story .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:center}
+.story .eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 .8rem var(--head);letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.story .eyebrow i{color:var(--orange)}
+.story h2{margin:10px 0 14px}
+.story p{color:var(--muted);margin-bottom:18px}
+.story .story-msg{color:var(--ink);font-size:1rem;line-height:1.75}
+.story .story-msg strong{color:var(--navy)}
+.story .quote{border-left:4px solid var(--orange);padding:4px 0 4px 14px;font:700 1.1rem var(--head);color:var(--navy)}
+.yt{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:var(--navy);box-shadow:var(--shadow);width:100%}
+.yt-poster{position:absolute;inset:0;z-index:1}
+.yt-poster::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,color-mix(in srgb,var(--navy) 75%,transparent))}
+.yt img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.yt:hover img{transform:scale(1.05)}
+
+/* ===== Card slider (Who we are) ===== */
+.warm{background:var(--warm)}
+.slider{position:relative;margin-top:44px}
+.track{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:18px 4px 22px;margin-top:-12px;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.scard{flex:0 0 calc((100% - 44px)/3);scroll-snap-align:start;background:#fff;border-radius:14px;padding:26px;display:flex;flex-direction:column;transition:background .35s,color .35s,transform .35s;min-height:380px}
+.scard .sc-top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.scard .ic{width:46px;height:46px;border-radius:50%;background:var(--bg-soft);display:grid;place-items:center;color:var(--blue);font-size:1.1rem;flex-shrink:0;transition:.35s}
+.scard h3{font:600 1.2rem var(--head);color:var(--ink);transition:color .35s}
+.scard p{color:var(--muted);font-size:.95rem;flex:1;transition:color .35s}
+.scard .pill-btn{align-self:flex-start;margin-top:18px;background:var(--grad-pin-x);color:#fff}
+.scard:hover,.scard.hot{background:var(--grad-pin);transform:translateY(-4px)}
+.scard:hover h3,.scard:hover p,.scard.hot h3,.scard.hot p{color:#fff}
+.scard:hover .ic,.scard.hot .ic{background:#fff;color:var(--orange)}
+.scard:hover .pill-btn,.scard.hot .pill-btn{background:#fff;color:var(--ink)}
+.track:hover .scard.hot:not(:hover){background:#fff;transform:none}
+.track:hover .scard.hot:not(:hover) h3{color:var(--ink)}
+.track:hover .scard.hot:not(:hover) p{color:var(--muted)}
+.track:hover .scard.hot:not(:hover) .ic{background:var(--bg-soft);color:var(--blue)}
+.track:hover .scard.hot:not(:hover) .pill-btn{background:var(--grad-pin-x);color:#fff}
+.arrows{display:flex;justify-content:center;gap:12px;margin-top:10px}
+.arrows button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font-size:1rem;transition:.2s}
+.arrows button:hover{background:var(--ink);color:#fff}
+.arrows.light button{border-color:#fff;color:#fff}
+.arrows.light button:hover{background:#fff;color:var(--ink)}
+
+/* Leadership block: full portrait, nothing cropped */
+.lead{margin-top:56px;display:grid;grid-template-columns:240px 1fr;gap:40px;align-items:center;background:#fff;border-radius:var(--r);padding:32px}
+.ceo-photo{width:240px;aspect-ratio:1717/2207;border-radius:18px;overflow:hidden;background:#f3efe6;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--amber),var(--shadow)}
+.ceo-photo img{width:100%;height:100%;object-fit:contain}
+.lead .nm{font:700 1.5rem var(--head);color:var(--navy)}
+.lead .tt{color:var(--orange);font-weight:700;margin:2px 0 8px;font-size:1.05rem}
+.lead .xp{display:inline-block;background:var(--bg-soft);color:var(--navy);padding:4px 12px;border-radius:999px;font-size:.9rem;font-weight:600;margin-bottom:16px}
+.lead .ceo-h{font:700 1.15rem var(--head);color:var(--ink);margin-bottom:6px;padding-top:14px;border-top:1px solid var(--line)}
+.lead p{color:var(--muted)}
+.sub-h{font:700 1.3rem var(--head);color:var(--navy);margin-bottom:16px}
+.particulars{margin-top:28px;background:#fff;border-radius:var(--r);padding:28px 32px}
+.parts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+/* Company Particulars cards: orange neon glow (no side strip) */
+.parts div{border:1.5px solid var(--orange);border-radius:12px;padding:12px 14px;background:#fff;
+  box-shadow:0 0 4px color-mix(in srgb,var(--orange) 70%,transparent),0 0 12px color-mix(in srgb,var(--orange) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--orange) 18%,transparent);
+  animation:neon 3s ease-in-out infinite;transition:transform .25s}
+.parts div:hover{transform:translateY(-3px)}
+.parts div:nth-child(2){animation-delay:-.75s}
+.parts div:nth-child(3){animation-delay:-1.5s}
+.parts div:nth-child(4){animation-delay:-2.25s}
+@keyframes neon{50%{box-shadow:0 0 6px color-mix(in srgb,var(--orange) 85%,transparent),0 0 20px color-mix(in srgb,var(--orange) 60%,transparent),inset 0 0 10px color-mix(in srgb,var(--orange) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.parts div{animation:none}}
+.parts small{display:block;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.parts b{font-weight:700;color:var(--navy);word-break:break-word}
+.brand-h{margin-top:48px}
+#about .app{background:color-mix(in srgb,var(--amber) 22%,#fff)}
+
+/* ===== Dark services section ===== */
+.dark{background:var(--dark);color:#fff;overflow:hidden}
+.dark::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:80px 80px;pointer-events:none}
+.dark-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:44px}
+.dark-head h2{font:400 clamp(1.8rem,3vw,2.4rem)/1.25 var(--head);max-width:560px}
+.dark-head p{color:#c9d6ea;margin-top:8px;max-width:560px}
+.svc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.svc{position:relative;border-radius:16px;padding:28px 24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(4px);transition:transform .3s,border-color .3s,background .3s;display:flex;flex-direction:column;gap:14px}
+.svc:hover{transform:translateY(-6px);border-color:var(--orange);background:rgba(255,255,255,.10)}
+.svc .chip{width:60px;height:60px;border-radius:16px;background:var(--grad-pin);display:grid;place-items:center;color:#fff;font-size:1.4rem;box-shadow:0 8px 20px color-mix(in srgb,var(--orange) 35%,transparent)}
+.svc .chip img{width:38px;height:38px;object-fit:contain}
+.svc .txt{display:flex;flex-direction:column;gap:8px}
+.svc h3{font:700 1.2rem var(--head);color:#fff}
+.svc p{font-size:.98rem;line-height:1.65;color:#d6e2f3}
+
+/* ===== Fleet carousel ===== */
+.fleet-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;background:var(--bg-soft);padding:4px;border-radius:999px}
+.tabs button{border:0;background:none;padding:10px 18px;border-radius:999px;font:600 .92rem var(--head);color:var(--ink);cursor:pointer}
+.tabs button.active{background:var(--grad-blue);color:#fff}
+.vcard{flex:0 0 calc((100% - 66px)/4);scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;transition:transform .3s, box-shadow .3s}
+.vcard:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.vcard .vi{aspect-ratio:4/3;background:var(--bg-soft);overflow:hidden}
+.vcard .vi img{width:100%;height:100%;object-fit:cover}
+/* long vehicles (trailer): show the whole vehicle, truck front included, no cropping */
+.vcard .vi.vi-fit{background:#fff;display:flex;align-items:center;justify-content:center;padding:8px}
+.vcard .vi.vi-fit img{object-fit:contain}
+.vcard .vb{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+.vcard b{font:600 1.02rem var(--head)}
+.cap{background:var(--orange-soft);color:var(--orange);font:700 .8rem var(--head);padding:4px 10px;border-radius:999px}
+.fleet-panel{display:none}
+.fleet-panel.active{display:flex}
+.all-veh{text-align:center;margin-top:24px}
+.all-veh span{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font:700 .95rem var(--head);padding:10px 20px;border-radius:999px}
+
+/* ===== Careers banner ===== */
+.banner{display:grid;grid-template-columns:1fr 1.1fr;background:var(--grad-pin);border-radius:var(--r);overflow:hidden;position:relative;min-height:320px}
+.banner .bl{padding:48px;position:relative;z-index:2;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+.banner h2{font:700 clamp(1.8rem,3vw,2.5rem) var(--head)}
+.banner p{font-size:1.08rem;opacity:.95;max-width:420px}
+.banner svg{position:absolute;left:32%;bottom:-20px;width:280px;opacity:.25}
+.banner .br{position:relative;margin:24px 24px 24px 0;border-radius:14px;overflow:hidden}
+.banner .br img{width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.banner .br::after{content:'';position:absolute;inset:0;background:color-mix(in srgb,var(--amber) 22%,transparent)}
+
+/* Jobs grid (news-card style) */
+.jobs{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:48px}
+.job{border-top:3px solid var(--line);padding-top:18px;transition:border-color .3s}
+.job:hover{border-color:var(--orange)}
+.tag{display:inline-block;background:var(--warm);color:var(--orange);font:600 .78rem var(--head);padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.job h3{font:600 1.25rem var(--head);margin-bottom:8px}
+.job ul{list-style:none;color:var(--muted);font-size:.95rem;display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.job li i{color:var(--orange);width:18px}
+.job-rows li strong{color:var(--ink);font-weight:700}
+.job-apply p{color:var(--muted);margin:4px 0 2px}
+.ap-link{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);padding:3px 0}
+.ap-link i{color:var(--orange);width:18px}
+.ap-link:hover{color:var(--orange)}
+.job .sal{font:700 1.05rem var(--head);color:var(--navy)}
+.apply-row{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:var(--bg-soft);border-radius:999px;padding:14px 20px}
+.apply-row b{font:700 1.05rem var(--head);color:var(--navy);margin-right:6px}
+.apply-row a{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-weight:600}
+.apply-row a i{color:var(--orange)}
+
+/* ===== Emblem divider ===== */
+.emblem{position:relative;padding:40px 0 30px;text-align:center}
+.emblem::before{content:'';position:absolute;left:0;right:0;top:50%;height:1.5px;background:var(--ink);opacity:.8}
+.emblem .badge{position:relative;display:inline-block;background:#fff;border:3px solid var(--ink);border-radius:28px;padding:10px 18px 14px}
+.emblem .logo{width:190px;height:158px;background:url(assets/kkp-logo.webp) -24px -11px/240px auto no-repeat;margin:0 auto}
+.emblem small{display:block;font:700 .8rem var(--head);letter-spacing:.2em;text-transform:uppercase;color:var(--navy)}
+
+/* ===== Clients marquee ===== */
+.marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);margin-top:36px}
+.mq-row{display:flex;gap:18px;width:max-content;animation:mq 50s linear infinite;padding:8px 0}
+.mq-row.rev{animation-direction:reverse;animation-duration:55s}
+.marquee:hover .mq-row{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(calc(-50% - 9px))}}
+.client{width:200px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 12px;text-align:center}
+.client img{height:56px;width:100%;object-fit:contain;margin-bottom:8px}
+.client img.dark-logo{background:var(--navy);border-radius:8px;padding:6px;width:auto;max-width:100%;margin:0 auto 8px}
+.client .mono{height:56px;width:56px;margin:0 auto 8px;border-radius:14px;background:var(--grad-blue);color:#fff;display:grid;place-items:center;font:700 1rem var(--head)}
+.client span{font-size:.8rem;font-weight:600;line-height:1.3;display:block}
+@media (prefers-reduced-motion:reduce){.mq-row{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
+
+/* ===== 6 Way panel ===== */
+.app{background:var(--warm);border-radius:var(--r);display:grid;grid-template-columns:1.25fr auto .95fr;gap:30px;align-items:center;padding:44px 48px;position:relative;overflow:hidden}
+.app h2{font:700 clamp(1.8rem,3vw,2.4rem) var(--head);color:var(--ink)}
+.app .sub{font-weight:600;color:var(--muted);margin:6px 0 24px}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-bottom:22px}
+.feat{display:flex;align-items:center;gap:14px;font-weight:600}
+.feat i{width:46px;height:46px;border-radius:50%;background:var(--grad-pin);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.app .lbl{font:700 .75rem var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+.app p.desc{color:var(--muted);font-size:.95rem;margin-top:4px}
+/* QR code (middle) */
+.app-qr{text-align:center;align-self:center}
+.app-qr img{width:170px;height:auto;margin:0 auto 10px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.app-qr b{display:block;font:700 1rem/1.3 var(--head);color:var(--ink);max-width:170px;margin:0 auto}
+/* Two phones (right): front = app screen, back (tilted) = 6 Way logo; they float gently */
+.app-phones{position:relative;height:440px;min-width:380px}
+.phone{position:absolute;width:200px;border-radius:34px;background:#14161a;padding:9px;box-shadow:0 24px 50px rgba(0,0,0,.25)}
+.phone .scr{border-radius:26px;overflow:hidden;background:#fff;aspect-ratio:325/644}
+.phone .scr img{width:100%;height:100%;object-fit:cover;display:block}
+.phone-front{left:0;top:10px;z-index:2;animation:phoneFloat 6s ease-in-out infinite}
+.phone-back{left:165px;top:40px;z-index:1;transform:rotate(14deg);animation:phoneFloat2 6s ease-in-out infinite}
+.scr-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#fff 0%,color-mix(in srgb,var(--amber) 30%,#fff) 100%)!important}
+.scr-logo img{width:62%!important;height:auto!important;object-fit:contain!important}
+.scr-logo b{font:800 1.3rem var(--head);letter-spacing:.08em;color:var(--navy)}
+.scr-logo small{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);font-weight:700}
+@keyframes phoneFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes phoneFloat2{0%,100%{transform:rotate(14deg) translateY(0)}50%{transform:rotate(14deg) translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.phone-front,.phone-back{animation:none}}
+.app-foot{grid-column:1/-1;text-align:center;font-weight:700;border-top:1px solid color-mix(in srgb,var(--amber) 35%,transparent);padding-top:16px}
+
+/* ===== Footer ===== */
+footer{background:var(--dark);color:#c9d6ea;margin-top:96px;position:relative;overflow:hidden}
+.f-top{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:72px 0 10px}
+.f-top h2{font:700 clamp(1.7rem,3vw,2.2rem)/1.25 var(--head);color:#fff}
+.f-top h2 + h2{margin-top:28px}
+.f-top .lines{position:relative;height:120px;margin-top:30px}
+.f-top .lines svg{position:absolute;left:-20px;bottom:0;width:420px;opacity:.35}
+.f-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.f-left-cards{display:grid;gap:14px;margin-top:28px;max-width:460px}
+.f-left-cards .f-card{font-size:1rem}
+.f-left-cards .f-cta{flex-direction:column;align-items:flex-start;padding:22px}
+.f-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;font-size:.92rem}
+.f-card h4{color:#fff;font:600 1rem var(--head);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.f-card h4 i{color:var(--amber)}
+.f-card a{display:block}
+.f-card a:hover{color:var(--amber)}
+.f-card a.map-link{cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--amber) 60%,transparent);text-underline-offset:4px}
+.f-card a.map-link:hover{text-decoration-style:solid}
+.f-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px}
+.f-cta b{font:700 1.05rem var(--head)}
+.f-mid{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-top:1px solid rgba(255,255,255,.1)}
+.f-mid > div{padding:36px 28px 36px 0;border-right:1px solid rgba(255,255,255,.1)}
+.f-mid > div:last-child{border-right:0;padding-left:28px}
+.f-mid > div:nth-child(2){padding-left:28px}
+/* Footer logo (Option 1): white "KKP" + amber "TRANSPORTS", no box, soft amber glow behind */
+.f-logo{position:relative;width:180px;margin:0 0 22px}
+.f-logo::before{content:'';position:absolute;inset:-30px -40px;background:radial-gradient(closest-side,color-mix(in srgb,var(--amber) 28%,transparent),transparent);filter:blur(6px);z-index:0}
+.f-logo img{position:relative;z-index:1;width:100%;height:auto;display:block}
+.f-mid h4{color:#fff;font:600 1rem var(--head);margin-bottom:12px}
+.f-mid ul{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:.95rem}
+.f-mid a:hover{color:var(--amber)}
+.f-mid i{color:var(--amber);width:18px}
+.f-bar{background:var(--grad-pin-x);color:#fff;font-size:.85rem;font-weight:600}
+.f-bar .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:12px;padding-bottom:12px}
+
+/* Floating buttons (bottom-right) */
+.floats{position:fixed;right:18px;bottom:18px;z-index:65;display:flex;flex-direction:column;gap:10px}
+.floats a,.floats button{width:46px;height:46px;border-radius:14px;border:0;display:grid;place-items:center;cursor:pointer;font-size:1.05rem;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.fl-call{background:var(--grad-pin);color:#fff}
+.fl-top{background:#fff;color:var(--navy);opacity:0;transform:translateY(12px);pointer-events:none;transition:.3s}
+.fl-top.show{opacity:1;transform:none;pointer-events:auto}
+
+/* ===== Colour switcher (same tool as the main prototype) ===== */
+.cs-toggle{position:fixed;left:18px;bottom:18px;z-index:70;display:flex;align-items:center;gap:8px;background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:10px 16px 10px 12px;font:700 .85rem var(--head);cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.15)}
+.cs-toggle .dots{display:flex}
+.cs-toggle .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-left:-5px}
+.cs-toggle .dots i:first-child{margin-left:0}
+.cs-panel{position:fixed;left:18px;bottom:74px;z-index:70;width:330px;max-width:calc(100vw - 32px);max-height:calc(100vh - 110px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.22);padding:18px;display:none}
+.cs-panel.open{display:block}
+.cs-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.cs-head b{font:700 1rem var(--head)}
+.cs-head button{background:none;border:0;font-size:1.2rem;color:var(--muted);cursor:pointer}
+.cs-sub{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.cs-list{display:flex;flex-direction:column;gap:8px}
+.cs-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.cs-opt.active{border-color:var(--ink)}
+.cs-sw{display:flex;border-radius:8px;overflow:hidden;flex-shrink:0}
+.cs-sw i{width:18px;height:30px}
+.cs-name{flex:1;line-height:1.25}
+.cs-name b{display:block;font:700 .9rem var(--head)}
+.cs-name small{font-size:.75rem;color:var(--muted)}
+.cs-opt .tick{visibility:hidden}
+.cs-opt.active .tick{visibility:visible}
+.cs-codes{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.cs-codes small{display:block;font:700 .72rem var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.cs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cs-code{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:none;border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer;font:600 .72rem var(--body);color:var(--ink)}
+.cs-code i{width:100%;height:18px;border-radius:4px}
+.cs-code span{color:var(--muted);font-weight:500}
+.cs-nav{display:flex;gap:8px;margin-top:14px}
+.cs-nav button{flex:1;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:9px;font:700 .8rem var(--head);cursor:pointer}
+.cs-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font:600 .85rem var(--body);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none}
+.cs-toast.show{opacity:1;transform:translateX(-50%)}
+body.cs-hidden .cs-toggle,body.cs-hidden .cs-panel{display:none}
+
+/* ===== Responsive ===== */
+@media (max-width:1180px){
+  .nav ul a{padding:10px 9px;font-size:.88rem}
+  body.lang-ta .nav ul,body.lang-hi .nav ul{display:none}
+  body.lang-ta .burger,body.lang-hi .burger{display:block}
+}
+@media (max-width:1024px){
+  .nav ul,.nav .lang{display:none}
+  .burger{display:block}
+  .nav{left:12px;right:12px;transform:none;justify-content:space-between}
+  .nav-logo{margin-right:auto}
+  .scard{flex-basis:calc((100% - 22px)/2)}
+  .vcard{flex-basis:calc((100% - 44px)/3)}
+  .svc-grid{grid-template-columns:repeat(2,1fr)}
+  .parts{grid-template-columns:1fr 1fr}
+  .f-mid{grid-template-columns:1fr 1fr}
+  .f-mid > div:last-child{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.1);padding-left:0}
+}
+@media (max-width:820px){
+  .hero-title{padding:22px 18px 26px}
+  .hero-media > .snd-pill{bottom:10px;right:10px;padding:7px 12px;font-size:.78rem}
+  .intro .wrap,.banner,.app,.f-top,.story .wrap{grid-template-columns:1fr}
+  .app-phones{width:380px;min-width:0;margin:10px auto 0}
+  .stats .wrap{grid-template-columns:1fr 1fr}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .jobs{grid-template-columns:1fr 1fr}
+  .banner .br{margin:0 24px 24px;height:240px}
+}
+@media (max-width:600px){
+  body{font-size:16px}
+  .pad{padding:64px 0}
+  .wrap{padding:0 16px}
+  .hero{padding:80px 12px 0}
+  .intro-left{padding-left:0;min-height:0}
+  .intro-left svg{display:none}
+  .nav .pill-btn{display:none}
+  .scard{flex-basis:86%}
+  .vcard{flex-basis:78%}
+  .svc-grid,.jobs,.f-cards,.feats,.parts{grid-template-columns:1fr}
+  .app-phones{width:290px;height:340px;margin:10px auto 0}
+  .phone{width:150px;border-radius:26px;padding:7px}
+  .phone .scr{border-radius:20px}
+  .phone-back{left:100px;top:28px}
+  .scr-logo b{font-size:1rem}
+  .stat{padding:28px 20px}
+  .stat b{font-size:1.6rem}
+  .lead{grid-template-columns:1fr;text-align:center;justify-items:center;padding:24px}
+  .ceo-photo{width:min(240px,70vw)}
+  .particulars{padding:22px}
+  .banner .bl,.app{padding:30px 22px}
+  .f-mid{grid-template-columns:1fr}
+  .f-mid > div{border-right:0;padding:24px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .f-mid > div:nth-child(2),.f-mid > div:last-child{padding-left:0}
+  .apply-row{border-radius:18px}
+}
+
+/* ===== Fleet: two moving loops (top Open Trucks 30s left, bottom Container Vehicles 45s right) ===== */
+.fl-title{margin-bottom:30px}
+.row-label{display:flex;align-items:center;gap:12px;font:700 1.05rem var(--head);color:var(--navy);margin:0 0 14px}
+.row-label i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--grad-pin);font-size:.9rem}
+.row-label .line{flex:1;height:1px;background:var(--line)}
+.loop{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.loop-track{display:flex;width:max-content;animation:flSlide var(--speed,40s) linear infinite}
+.loop.reverse .loop-track{animation-direction:reverse}
+.loop:hover .loop-track{animation-play-state:paused}
+@keyframes flSlide{to{transform:translateX(-50%)}}
+.fl-card{flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.fl-card:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.fl-img{aspect-ratio:4/3;background:var(--bg-soft);overflow:hidden}
+.fl-img img{width:100%;height:100%;object-fit:cover;display:block}
+.fl-img.fit{background:#fff;padding:8px}
+.fl-img.fit img{object-fit:contain}
+.fl-name{padding:14px 16px;font-weight:600}
+.fl-big{padding:10px 0 18px}
+.fl-big .fl-card{width:320px;margin-right:28px}
+.fl-big .fl-name{font-size:1.08rem}
+.fl-small{padding:8px 0 14px}
+.fl-small .fl-card{width:200px;margin-right:14px;border-radius:12px}
+.fl-small .fl-name{font-size:.9rem;padding:10px 12px}
+@media (max-width:600px){
+  .loop{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+  .fl-big .fl-card{width:230px;margin-right:16px}
+  .fl-big .fl-name{font-size:1rem;padding:12px 14px}
+  .fl-small .fl-card{width:150px;margin-right:10px}
+  .fl-small .fl-name{font-size:.84rem;padding:8px 10px}
+}
+@media (prefers-reduced-motion:reduce){.loop-track{animation:none}.loop{overflow-x:auto}}
+
+/* ===== MOBILE COPY: phone alignment fixes (360–414px) ===== */
+@media (max-width:600px){
+  /* 1. Numbers strip: same 16px side margin as every other section, as a rounded box */
+  .stats{border:0}
+  .stats .wrap{max-width:none;margin:0 16px;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .stat{padding:22px 16px}
+  /* 2. Text too small to read */
+  .nav-logo span{font-size:.8rem}
+  .scr-logo small{font-size:.78rem;letter-spacing:.08em}
+  /* 3. Buttons big enough to tap (at least 40px) */
+  .hero-media > .snd-pill{min-height:40px;padding:8px 14px}
+  .scroll-cue{width:48px;height:48px;justify-content:center;padding:0}
+  /* 4. Colour switcher: small round button so it doesn't cover the page text */
+  .cs-toggle{padding:12px;left:12px;bottom:12px}
+  .cs-toggle #csToggleName{display:none}
+  .cs-panel{left:12px;bottom:66px}
+  .floats{right:12px;bottom:12px}
+  /* 5. Corner truck lines in About sit on top of the heading on small screens – hide them there */
+  #about > .route{display:none}
+  /* 6. 6 Way features: two per row instead of one long list */
+  .feats{grid-template-columns:1fr 1fr;gap:14px}
+  .feat{font-size:.95rem;gap:10px}
+  .feat i{width:40px;height:40px}
+  /* 7. CEO text block reads left-aligned like the rest of the page (photo stays centred) */
+  .lead{text-align:left;justify-items:stretch}
+  .lead .ceo-photo{justify-self:center}
+}
+</style>
+</head>
+<body>
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="ld">
+    <div class="ld-logo"></div>
+    <div class="ld-scene">
+      <div class="ld-road"><span></span><span></span><span></span><span></span></div>
+      <div class="ld-speed"><span></span><span></span><span></span></div>
+      <svg class="ld-truck" viewBox="0 0 96 46" aria-hidden="true">
+        <rect x="2" y="4" width="58" height="30" rx="3" style="fill:var(--navy)"/>
+        <text x="31" y="25" text-anchor="middle" style="fill:#fff;font:800 13px Montserrat,sans-serif;letter-spacing:1px">KKP</text>
+        <path d="M62 12h16l12 12v10H62z" style="fill:var(--orange)"/>
+        <path d="M66 15h10l8 8H66z" fill="#fff" opacity=".85"/>
+        <rect x="2" y="34" width="88" height="4" rx="1" style="fill:var(--ink)"/>
+        <g class="wh"><circle cx="18" cy="40" r="5.5" style="fill:var(--ink)"/><circle cx="18" cy="40" r="2" fill="#fff"/><circle cx="74" cy="40" r="5.5" style="fill:var(--ink)"/><circle cx="74" cy="40" r="2" fill="#fff"/></g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Floating pill navigation ===== -->
+<nav class="nav" id="nav">
+  <a href="#home" class="nav-logo" aria-label="KKP Transports home"><div class="mark"></div><span>TRANSPORTS</span></a>
+  <ul id="navLinks">
+    <li><a href="#home" data-en="Home" data-ta="முகப்பு" data-hi="होम">Home</a></li>
+    <li><a href="#about" data-en="About Us" data-ta="எங்களைப் பற்றி" data-hi="हमारे बारे में">About Us</a></li>
+    <li><a href="#services" data-en="Services" data-ta="சேவைகள்" data-hi="सेवाएं">Services</a></li>
+    <li><a href="#fleet" data-en="Our Fleet" data-ta="வாகனங்கள்" data-hi="बेड़ा">Our Fleet</a></li>
+    <li><a href="#careers" data-en="Careers" data-ta="வேலைவாய்ப்பு" data-hi="करियर">Careers</a></li>
+    <li><a href="#clients" data-en="Clients" data-ta="வாடிக்கையாளர்கள்" data-hi="ग्राहक">Clients</a></li>
+    <li><a href="#contact" data-en="Contact" data-ta="தொடர்பு" data-hi="संपर्क">Contact</a></li>
+  </ul>
+  <div class="lang"><button data-lang="en" class="active">EN</button><button data-lang="ta">த</button><button data-lang="hi">हि</button></div>
+  <a href="#contact" class="pill-btn pb-orange"><span data-en="Get Quote" data-ta="மேற்கோள்" data-hi="कोटेशन">Get Quote</span> <i class="fas fa-arrow-down"></i></a>
+  <button class="burger" id="burger" aria-label="Open menu"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="shade" data-close></div>
+  <div class="panel">
+    <button class="close" data-close aria-label="Close menu">&times;</button>
+    <a class="dl" href="#home" data-en="Home" data-ta="முகப்பு" data-hi="होम">Home</a>
+    <a class="dl" href="#about" data-en="About Us" data-ta="எங்களைப் பற்றி" data-hi="हमारे बारे में">About Us</a>
+    <a class="dl" href="#services" data-en="Services" data-ta="சேவைகள்" data-hi="सेवाएं">Services</a>
+    <a class="dl" href="#fleet" data-en="Our Fleet" data-ta="எங்கள் வாகனங்கள்" data-hi="हमारा बेड़ा">Our Fleet</a>
+    <a class="dl" href="#careers" data-en="Careers" data-ta="வேலைவாய்ப்புகள்" data-hi="करियर">Careers</a>
+    <a class="dl" href="#clients" data-en="Clients" data-ta="வாடிக்கையாளர்கள்" data-hi="ग्राहक">Clients</a>
+    <a class="dl" href="#contact" data-en="Contact" data-ta="தொடர்பு" data-hi="संपर्क">Contact</a>
+    <div class="lang"><button data-lang="en" class="active">English</button><button data-lang="ta">தமிழ்</button><button data-lang="hi">हिंदी</button></div>
+    <a href="#contact" class="pill-btn pb-orange" data-close style="justify-content:center"><span data-en="Get Quote" data-ta="மேற்கோள் பெறுக" data-hi="कोटेशन पाएं">Get Quote</span></a>
+  </div>
+</div>
+
+<!-- ===== Hero: rounded video card ===== -->
+<section class="hero" id="home">
+  <div class="hero-card">
+   <div class="hero-media">
+    <img class="poster" src="assets/kkp-fleet.jpg" alt="KKP Transports fleet">
+    <video id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="assets/kkp-fleet.jpg">
+      <source src="../videos/KKP_VIDEO.mp4" type="video/mp4">
+    </video>
+    <!-- Your KKP logo, placed exactly over the round logo the video shows at the start (0.4s–14.1s) -->
+    <!-- Title band in your theme colours, drawn over the video's gold title band (0.25s–14.6s) -->
+    <div class="vid-band" id="vidBand" aria-hidden="true">
+      <span class="vb-shape"></span>
+      <span class="vb-t vb-t1">KKP <em>Transports</em></span>
+      <span class="vb-t vb-t2">Our <em>Expertise</em></span>
+    </div>
+    <div class="vid-logo" id="vidLogo" aria-hidden="true">
+      <span class="vl-disc"><img src="assets/kkp-logo.webp" alt=""></span>
+    </div>
+    <button class="snd-pill" id="sound"></button>
+   </div>
+    <div class="hero-title">
+      <div class="hero-badge"><i class="fas fa-location-dot"></i><span data-en="GPS-tracked fleet · Since 2005" data-ta="GPS கண்காணிப்பு · 2005 முதல்" data-hi="GPS ट्रैक बेड़ा · 2005 से">GPS-tracked fleet · Since 2005</span></div>
+      <h1 data-en="Reliable Transportation Solutions <em>Across India</em>" data-ta="இந்தியா முழுவதும் <em>நம்பகமான</em> போக்குவரத்து தீர்வுகள்" data-hi="भारत भर में <em>विश्वसनीय</em> परिवहन समाधान">Reliable Transportation Solutions <em>Across India</em></h1>
+      <p data-en="20+ years of excellence in goods transportation with GPS tracking and experienced drivers" data-ta="20+ ஆண்டுகள் சரக்கு போக்குவரத்தில் சிறப்பு, GPS கண்காணிப்பு மற்றும் அனுபவமிக்க ஓட்டுநர்கள்" data-hi="GPS ट्रैकिंग और अनुभवी ड्राइवरों के साथ माल परिवहन में 20+ वर्षों की उत्कृष्टता">20+ years of excellence in goods transportation with GPS tracking and experienced drivers</p>
+    </div>
+  </div>
+  <a href="#story" class="scroll-cue" aria-label="Scroll down"><span></span><span></span><span></span></a>
+</section>
+
+<!-- ===== Intro split ===== -->
+<section class="intro">
+  <div class="wrap">
+    <div class="intro-left" data-reveal="right">
+      <!-- route arrows (KKP colours) -->
+      <svg viewBox="0 0 240 260" aria-hidden="true">
+        <defs><linearGradient id="ag" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--amber)" stop-opacity=".25"/><stop offset="1" stop-color="var(--orange)"/></linearGradient></defs>
+        <g fill="none" stroke="url(#ag)" stroke-width="16" stroke-linecap="round">
+          <path d="M10 250 C 60 200, 40 140, 110 110 S 170 60, 200 20"/>
+          <path d="M-20 210 C 30 170, 20 120, 80 95 S 130 55, 150 30" opacity=".7"/>
+          <path d="M40 260 C 100 220, 90 170, 150 150 S 210 110, 230 80" opacity=".5"/>
+        </g>
+        <g fill="var(--orange)"><path d="M186 4 l30 6 -14 26z"/></g>
+      </svg>
+      <h2 data-en="<b>Safe and Fast!</b><br>Our main objective – <span>On Time Delivery with Zero Damage.</span>" data-ta="<b>பாதுகாப்பான மற்றும் வேகமான!</b><br>எங்கள் முக்கிய நோக்கம் – <span>சேதமின்றி நேரத்தில் விநியோகம்.</span>" data-hi="<b>सुरक्षित और तेज़!</b><br>हमारा मुख्य उद्देश्य – <span>समय पर डिलीवरी, बिना किसी नुकसान के।</span>"><b>Safe and Fast!</b><br>Our main objective – <span>On Time Delivery with Zero Damage.</span></h2>
+    </div>
+    <div class="quote-card" data-reveal="left" style="--d:.15s">
+      <h3 data-en="Get a Quote" data-ta="மேற்கோள் பெறுக" data-hi="कोटेशन प्राप्त करें">Get a Quote</h3>
+      <div class="toggle" role="tablist">
+        <button class="active" data-pane="ho" data-en="Head Office" data-ta="தலைமை அலுவல்" data-hi="मुख्यालय">Head Office</button>
+        <button data-pane="bo" data-en="Branch Office" data-ta="கிளை அலுவல்" data-hi="शाखा कार्यालय">Branch Office</button>
+      </div>
+      <div class="qc-pane active" id="pane-ho">
+        <a href="tel:+919487560072"><i class="fas fa-phone"></i>+91 9487560072</a>
+        <a href="tel:+919487560072"><i class="fas fa-phone"></i>+91 9543560072</a>
+        <a href="tel:+919543560072"><i class="fas fa-phone"></i>+91 9345096974</a>
+      </div>
+      <div class="qc-pane" id="pane-bo">
+        <a href="tel:+919487560072"><i class="fas fa-phone"></i>+91 9487560072</a>
+        <a href="tel:+919487560072"><i class="fas fa-phone"></i>+91 9345096971</a>
+        <a href="tel:+919543560072"><i class="fas fa-phone"></i>+91 9443260072</a>
+      </div>
+      <a class="pill-btn pb-orange" target="_blank" rel="noopener" href="https://forms.zohopublic.in/officekkplog1/form/KKPTRANSPORTS/formperma/KtBqpNRWSHsqY2r4uYcbfgXPzhVliFHLrTdGyhY3vbo"><span data-en="Open Enquiry Form" data-ta="விசாரணை படிவம்" data-hi="इन्क्वायरी फॉर्म">Open Enquiry Form</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Stats strip ===== -->
+<section class="stats">
+  <div class="wrap">
+    <div class="stat" data-reveal="up"><b data-count="72000" data-suffix="+">72,000+</b><span data-en="Total Deliveries" data-ta="மொத்த டெலிவரி" data-hi="कुल डिलीवरी">Total Deliveries</span></div>
+    <div class="stat" data-reveal="up" style="--d:.1s"><b data-count="100" data-suffix="+">100+</b><span data-en="Vehicles" data-ta="வாகனங்கள்" data-hi="वाहन">Vehicles</span></div>
+    <div class="stat hot" data-reveal="up" style="--d:.2s"><b data-count="20" data-suffix="+">20+</b><span data-en="Years of Experience" data-ta="ஆண்டுகள் அனுபவம்" data-hi="वर्षों का अनुभव">Years of Experience</span></div>
+    <div class="stat" data-reveal="up" style="--d:.3s"><b data-count="10">10</b><span data-en="Average Daily Deliveries" data-ta="சராசரி தினசரி டெலிவரி" data-hi="औसत दैनिक डिलीवरी">Average Daily Deliveries</span></div>
+  </div>
+</section>
+
+<!-- ===== Our Story (YouTube video from the current site) ===== -->
+<section class="story pad" id="story">
+  <div class="wrap">
+    <div data-reveal="right">
+      <span class="eyebrow"><i class="fas fa-play"></i><span data-en="Our Story" data-ta="எங்கள் கதை" data-hi="हमारी कहानी">Our Story</span></span>
+      <h2 class="big" data-en="See how <b>KKP Transports</b> delivers excellence in every journey" data-ta="<b>KKP டிரான்ஸ்போர்ட்ஸ்</b> ஒவ்வொரு பயணத்திலும் எவ்வாறு சிறப்பை வழங்குகிறது என்பதைப் பாருங்கள்" data-hi="देखें कि <b>KKP ट्रांसपोर्ट्स</b> हर यात्रा में कैसे उत्कृष्टता प्रदान करता है">See how <b>KKP Transports</b> delivers excellence in every journey</h2>
+      <p class="story-msg" data-en="For over 20 years, we have been proudly serving as a trusted transport partner to leading companies across the industry. We would be delighted to associate with your esteemed organisation and humbly request an opportunity to offer our transport services. Our transport service stands as a testament to meticulous planning, prompt service, and secure delivery. Basing ourselves on the principle that &lt;strong&gt;“Time is commitment,”&lt;/strong&gt; we provide our services reliably and efficiently according to your required schedule. &lt;strong&gt;Our main objective – “On Time Delivery with Zero Damage.”&lt;/strong&gt; We are wholeheartedly prepared to establish a long-term partnership for the growth of your company. Our vehicles are tracked using GPS and monitored closely by experienced drivers, ensuring the safe handling of goods. The greatest appreciation we receive from our customers is, “Trust &amp; Precision”… this is our true capital. It is both an honor and an opportunity for us to join and move forward with a growth-oriented organization like yours." data-ta="20 ஆண்டுகளுக்கும் மேலாக, தொழில்துறையின் முன்னணி நிறுவனங்களுக்கு நம்பகமான போக்குவரத்து கூட்டாளியாக பெருமையாக சேவை செய்து வருகிறோம். உங்கள் மதிப்புமிக்க நிறுவனத்துடன் இணைந்து, எங்கள் போக்குவரத்து சேவைகளை வழங்கும் வாய்ப்பை பணிவுடன் கோருகிறோம். எங்கள் போக்குவரத்து சேவை திட்டமிடல், விரைவான சேவை மற்றும் பாதுகாப்பான விநியோகத்தின் சான்றாக உள்ளது. &lt;strong&gt;“நேரம் என்பது அர்ப்பணிப்பு”&lt;/strong&gt; என்ற கொள்கையை அடிப்படையாக கொண்டு, உங்கள் தேவையான நேர அட்டவணைக்கு ஏற்ப நம்பகமாகவும் திறமையாகவும் எங்கள் சேவைகளை வழங்குகிறோம். எங்கள் முக்கிய நோக்கம் – &lt;strong&gt;“சேதமின்றி நேரத்தில் விநியோகம்.”&lt;/strong&gt; உங்கள் நிறுவன வளர்ச்சிக்காக நீண்ட கால கூட்டுறவை உருவாக்க எங்கள் முழு மனதுடன் தயாராக இருக்கிறோம். எங்கள் வாகனங்கள் GPS மூலம் கண்காணிக்கப்படுகின்றன மற்றும் அனுபவமுள்ள ஓட்டுநர்களால் நன்கு மேற்பார்வை செய்யப்படுகின்றன, இது சரக்குகளின் பாதுகாப்பான கையாளுதலை உறுதி செய்கிறது. வாடிக்கையாளர்களிடமிருந்து எங்களுக்கு கிடைக்கும் மிகப்பெரிய பாராட்டு “நம்பிக்கை மற்றும் துல்லியம்”… இதுவே எங்கள் உண்மையான மூலதனம். உங்கள் போன்ற வளர்ச்சி நோக்குள்ள நிறுவனத்துடன் இணைந்து முன்னேறுவது எங்களுக்கு பெருமையும் வாய்ப்பும் ஆகும்." data-hi="20 वर्षों से अधिक समय से, हम उद्योग की अग्रणी कंपनियों के लिए एक विश्वसनीय परिवहन भागीदार के रूप में गर्व से सेवा कर रहे हैं। हम आपकी प्रतिष्ठित संस्था से जुड़ने और अपनी परिवहन सेवाएं प्रदान करने का अवसर विनम्रतापूर्वक अनुरोध करते हैं। हमारी परिवहन सेवा सावधानीपूर्वक योजना, त्वरित सेवा और सुरक्षित डिलीवरी का प्रमाण है। &lt;strong&gt;“समय ही प्रतिबद्धता है”&lt;/strong&gt; इस सिद्धांत के आधार पर, हम आपकी आवश्यक समय-सारणी के अनुसार अपनी सेवाएं विश्वसनीय और कुशलता से प्रदान करते हैं। हमारा मुख्य उद्देश्य – &lt;strong&gt;“समय पर डिलीवरी, बिना किसी नुकसान के।”&lt;/strong&gt; हम आपकी कंपनी की वृद्धि के लिए दीर्घकालिक साझेदारी स्थापित करने के लिए पूरी तरह तैयार हैं। हमारे वाहनों को GPS से ट्रैक किया जाता है और अनुभवी ड्राइवरों द्वारा निकटता से मॉनिटर किया जाता है, जिससे माल की सुरक्षित हैंडलिंग सुनिश्चित होती है। हमारे ग्राहकों से हमें जो सबसे बड़ी सराहना मिलती है, वह है “विश्वास और सटीकता”… यही हमारी असली पूंजी है। आपकी जैसी विकासोन्मुख संस्था के साथ जुड़ना और आगे बढ़ना हमारे लिए सम्मान और अवसर दोनों है।">For over 20 years, we have been proudly serving as a trusted transport partner to leading companies across the industry. We would be delighted to associate with your esteemed organisation and humbly request an opportunity to offer our transport services. Our transport service stands as a testament to meticulous planning, prompt service, and secure delivery. Basing ourselves on the principle that <strong>“Time is commitment,”</strong> we provide our services reliably and efficiently according to your required schedule. <strong>Our main objective – “On Time Delivery with Zero Damage.”</strong> We are wholeheartedly prepared to establish a long-term partnership for the growth of your company. Our vehicles are tracked using GPS and monitored closely by experienced drivers, ensuring the safe handling of goods. The greatest appreciation we receive from our customers is, “Trust & Precision”… this is our true capital. It is both an honor and an opportunity for us to join and move forward with a growth-oriented organization like yours.</p>
+    </div>
+    <div class="yt" id="yt" data-reveal="left">
+      <div class="yt-poster"><img src="assets/kkp-fleet.jpg" alt="KKP Transports fleet"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Who we are: card slider ===== -->
+<section class="warm pad has-route" id="about">
+  <div class="route rt-tl" data-route="M0 150 H70 Q110 150 110 110 V0" data-size="140x160" data-dur="7"></div>
+  <div class="route rt-tr" data-route="M140 150 H70 Q30 150 30 110 V0" data-size="140x160" data-dur="8"></div>
+  <div class="wrap">
+    <h2 class="big center" data-reveal="up" data-en="About <b>KKP Transports</b>" data-ta="KKP டிரான்ஸ்போர்ட்ஸ் <b>பற்றி</b>" data-hi="KKP ट्रांसपोर्ट्स <b>के बारे में</b>">About <b>KKP Transports</b></h2>
+    <div class="slider">
+      <div class="track" id="aboutTrack">
+        <article class="scard" data-reveal="up">
+          <div class="sc-top"><div class="ic"><i class="fas fa-building"></i></div><h3 data-en="About Us" data-ta="எங்களை பற்றி" data-hi="हमारे बारे में">About Us</h3></div>
+          <p data-en="For over 20 years, we have been a trusted transport partner delivering timely, secure, and efficient services. We pride ourselves on “On Time Delivery with Zero Damage” and GPS-monitored vehicles driven by experienced drivers. Our commitment to meticulous planning and prompt service has earned us our customers’ trust and appreciation. We look forward to a long-term partnership for your company’s growth."
+             data-ta="20 ஆண்டுகளுக்கு மேலாக, நாங்கள் நேர்மையான, பாதுகாப்பான மற்றும் திறமையான போக்குவரத்து சேவைகளை அளிக்கும் நம்பகமான போக்குவரத்து கூட்டாளராக இருக்கிறோம். “பிழையின்றி நேரத்துக்குள் விநியோகம்” என்பதில் நாங்கள் பெருமைபடுகிறோம், GPS மூலம் கண்காணிக்கப்படும் வாகனங்கள் மற்றும் அனுபவசாலித் தொகுப்பாளர்கள் மூலம் இயக்கப்படுகின்றன. உங்கள் நிறுவனத்தின் வளர்ச்சிக்காக நீண்டகால கூட்டிணைப்பை எதிர்நோக்குகிறோம்."
+             data-hi="20 वर्षों से अधिक समय से, हम समयनिष्ठ, सुरक्षित और कुशल परिवहन सेवाओं के विश्वसनीय साझेदार रहे हैं। हम 'शून्य क्षति के साथ समय पर डिलीवरी' पर गर्व करते हैं, हमारे वाहन GPS द्वारा निगरानी किए जाते हैं और अनुभवी ड्राइवर द्वारा संचालित होते हैं। हम आपकी कंपनी की वृद्धि के लिए दीर्घकालिक साझेदारी की अपेक्षा करते हैं।">For over 20 years, we have been a trusted transport partner delivering timely, secure, and efficient services. We pride ourselves on “On Time Delivery with Zero Damage” and GPS-monitored vehicles driven by experienced drivers. Our commitment to meticulous planning and prompt service has earned us our customers’ trust and appreciation. We look forward to a long-term partnership for your company’s growth.</p>
+          <a href="#leadership" class="pill-btn pb-sm"><span data-en="Read more" data-ta="மேலும் படிக்க" data-hi="और पढ़ें">Read more</span> <i class="fas fa-arrow-right"></i></a>
+        </article>
+        <article class="scard hot" data-reveal="up" style="--d:.12s">
+          <div class="sc-top"><div class="ic"><i class="fas fa-eye"></i></div><h3 data-en="Our Vision" data-ta="எங்கள் பார்வை" data-hi="हमारी दृष्टि">Our Vision</h3></div>
+          <p data-en="Our vision is to operate a disciplined company in the goods transport sector, leading the way to improvement for prompt and efficient service and to uphold a reputation of reliability and strict business ethics."
+             data-ta="சரக்கு போக்குவரத்து துறையில் ஒரு ஒழுக்கமான நிறுவனத்தை நடத்துவதும், உடனடி மற்றும் திறமையான சேவைக்கான முன்னேற்றத்திற்கு வழிகாட்டுவதும், நம்பகத்தன்மை மற்றும் கடுமையான வணிக நெறிமுறைகளின் நற்பெயரை நிலைநிறுத்துவதும் எங்கள் நோக்கமாகும்."
+             data-hi="हमारी दृष्टि माल परिवहन क्षेत्र में एक अनुशासित कंपनी का संचालन करना है, त्वरित और कुशल सेवा के लिए सुधार का मार्ग प्रशस्त करना और विश्वसनीयता और कड़े व्यावसायिक नैतिकता की प्रतिष्ठा को बनाए रखना है।">Our vision is to operate a disciplined company in the goods transport sector, leading the way to improvement for prompt and efficient service and to uphold a reputation of reliability and strict business ethics.</p>
+          <a href="#services" class="pill-btn pb-sm"><span data-en="Read more" data-ta="மேலும் படிக்க" data-hi="और पढ़ें">Read more</span> <i class="fas fa-arrow-right"></i></a>
+        </article>
+        <article class="scard" data-reveal="up" style="--d:.24s">
+          <div class="sc-top"><div class="ic"><i class="fas fa-bullseye"></i></div><h3 data-en="Our Mission" data-ta="எங்கள் நோக்கம்" data-hi="हमारा मिशन">Our Mission</h3></div>
+          <p data-en="We are committed to continuous improvement in goods transportation and offer superior quality of services standard to customer with the strength of vast experience and knowledge, customer to save their valuable time and resources for developing their business."
+             data-ta="சரக்கு போக்குவரத்தில் தொடர்ச்சியான முன்னேற்றத்திற்கு நாங்கள் உறுதியளிக்கிறோம் மற்றும் பரந்த அனுபவம் மற்றும் அறிவின் வலிமையுடன் வாடிக்கையாளருக்கு உயர்ந்த தரமான சேவைகளை வழங்குகிறோம்."
+             data-hi="हम माल परिवहन में निरंतर सुधार के लिए प्रतिबद्ध हैं और व्यापक अनुभव और ज्ञान की शक्ति के साथ ग्राहकों को उच्च गुणवत्ता की सेवाएं प्रदान करते हैं।">We are committed to continuous improvement in goods transportation and offer superior quality of services standard to customer with the strength of vast experience and knowledge, customer to save their valuable time and resources for developing their business.</p>
+          <a href="#services" class="pill-btn pb-sm"><span data-en="Read more" data-ta="மேலும் படிக்க" data-hi="और पढ़ें">Read more</span> <i class="fas fa-arrow-right"></i></a>
+        </article>
+        <article class="scard" data-reveal="up" style="--d:.36s">
+          <div class="sc-top"><div class="ic"><i class="fas fa-truck-fast"></i></div><h3 data-en="Our Motto" data-ta="எங்கள் குறிக்கோள்" data-hi="हमारा आदर्श वाक्य">Our Motto</h3></div>
+          <p><strong style="font-size:1.6rem;display:block;margin-bottom:8px" data-en="Safe and Fast!" data-ta="பாதுகாப்பான மற்றும் வேகமான!" data-hi="सुरक्षित और तेज़!">Safe and Fast!</strong>
+            <span data-en="Our vehicles are tracked using GPS and monitored closely by experienced drivers, ensuring the safe handling of goods." data-ta="எங்கள் வாகனங்கள் GPS மூலம் கண்காணிக்கப்படுகின்றன மற்றும் அனுபவமுள்ள ஓட்டுநர்களால் நன்கு மேற்பார்வை செய்யப்படுகின்றன, இது சரக்குகளின் பாதுகாப்பான கையாளுதலை உறுதி செய்கிறது." data-hi="हमारे वाहनों को GPS से ट्रैक किया जाता है और अनुभवी ड्राइवरों द्वारा निकटता से मॉनिटर किया जाता है, जिससे माल की सुरक्षित हैंडलिंग सुनिश्चित होती है।">Our vehicles are tracked using GPS and monitored closely by experienced drivers, ensuring the safe handling of goods.</span></p>
+          <a href="#fleet" class="pill-btn pb-sm"><span data-en="Read more" data-ta="மேலும் படிக்க" data-hi="और पढ़ें">Read more</span> <i class="fas fa-arrow-right"></i></a>
+        </article>
+      </div>
+      <div class="arrows"><button data-scroll="aboutTrack" data-dir="-1" aria-label="Previous"><i class="fas fa-arrow-left"></i></button><button data-scroll="aboutTrack" data-dir="1" aria-label="Next"><i class="fas fa-arrow-right"></i></button></div>
+    </div>
+
+    <div class="lead" id="leadership" data-reveal="up">
+      <div class="ceo-photo"><img src="../assets/passport.jpg" alt="Mr. K.K. Panneer Selvam"></div>
+      <div class="ceo-text">
+        <div class="nm" data-en="Mr.K.K.PANNEER SELVAM" data-ta="கே. கே. பன்னீர் செல்வம்" data-hi="के. के. पनीर सेल्वम">Mr.K.K.PANNEER SELVAM</div>
+        <div class="tt" data-en="Managing Partner &amp; CEO" data-ta="நிர்வாக பங்குதாரர் மற்றும் தலைமை செயலாளர்" data-hi="प्रबंध साझेदार और मुख्य कार्यकारी अधिकारी">Managing Partner &amp; CEO</div>
+        <div class="xp" data-en="20+ Years in Transportation Industry" data-ta="போக்குவரத்து துறையில் 20+ ஆண்டுகள்" data-hi="परिवहन उद्योग में 20+ वर्ष">20+ Years in Transportation Industry</div>
+        <h3 class="ceo-h" data-en="Leadership" data-ta="தலைமை" data-hi="नेतृत्व">Leadership</h3>
+        <p data-en="Under experienced leadership, KKP Transports has grown to become a trusted name in transportation services across India." data-ta="அனுபவமிக்க தலைமையின் கீழ், KKP டிரான்ஸ்போர்ட்ஸ் இந்தியா முழுவதும் போக்குவரத்து சேவைகளில் நம்பகமான பெயராக வளர்ந்துள்ளது." data-hi="अनुभवी नेतृत्व के तहत, KKP ट्रांसपोर्ट्स भारत भर में परिवहन सेवाओं में एक विश्वसनीय नाम बन गया है।">Under experienced leadership, KKP Transports has grown to become a trusted name in transportation services across India.</p>
+      </div>
+    </div>
+
+    <div class="particulars" data-reveal="up">
+      <h3 class="sub-h" data-en="Company Particulars" data-ta="நிறுவன விவரங்கள்" data-hi="कंपनी का विवरण">Company Particulars</h3>
+      <div class="parts">
+        <div><small data-en="Established:" data-ta="நிறுவப்பட்டது:" data-hi="स्थापित:">Established:</small><b>2005 (20+ years experience)</b></div>
+        <div><small data-en="Registration:" data-ta="பதிவு:" data-hi="पंजीकरण:">Registration:</small><b>358/2011</b></div>
+        <div><small>PAN Number:</small><b>AALFK4322J</b></div>
+        <div><small>GSTIN Number:</small><b>33AALFK4322J1ZE</b></div>
+      </div>
+    </div>
+
+    <h3 class="sub-h center brand-h" data-reveal="up" data-en="Our Brand" data-ta="எங்கள் பிராண்ட்" data-hi="हमारा ब्रांड">Our Brand</h3>
+    <div class="app" data-reveal="up">
+      <div>
+        <h2 data-en="Drive. Deliver. Done." data-ta="ஓட்டு. வழங்கு. முடி." data-hi="चलाएँ. पहुँचाएँ. पूरा करें.">Drive. Deliver. Done.</h2>
+        <div class="sub" data-en="6 Way — our own driver app" data-ta="6 வே — எங்கள் சொந்த ஓட்டுநர் செயலி" data-hi="6 वे — हमारा अपना ड्राइवर ऐप">6 Way — our own driver app</div>
+        <div class="feats">
+          <div class="feat" data-reveal="up"><i class="fas fa-route"></i><span data-en="Trips" data-ta="பயணங்கள்" data-hi="यात्राएं">Trips</span></div>
+          <div class="feat" data-reveal="up" style="--d:.1s"><i class="fas fa-boxes-stacked"></i><span data-en="Loads" data-ta="சரக்கு" data-hi="लोड">Loads</span></div>
+          <div class="feat" data-reveal="up" style="--d:.2s"><i class="fas fa-file-lines"></i><span data-en="Documents" data-ta="ஆவணங்கள்" data-hi="दस्तावेज़">Documents</span></div>
+          <div class="feat" data-reveal="up" style="--d:.3s"><i class="fas fa-indian-rupee-sign"></i><span data-en="Payments" data-ta="பணப் பரிவர்த்தனைகள்" data-hi="भुगतान">Payments</span></div>
+        </div>
+        <span class="lbl" data-en="About 6 Way" data-ta="6 வே பற்றி" data-hi="6 वे के बारे में">About 6 Way</span>
+        <p class="desc" data-en="A driver-first app for trips, loads, documents and payments — all on one screen." data-ta="பயணங்கள், சரக்கு, ஆவணங்கள் மற்றும் பணப் பரிவர்த்தனைகள் அனைத்தையும் ஒரே திரையில் வழங்கும், ஓட்டுநருக்கு முதன்மை தரும் செயலி." data-hi="यात्राओं, लोड, दस्तावेज़ों और भुगतान — सब कुछ एक ही स्क्रीन पर देने वाला, ड्राइवर-केंद्रित ऐप।">A driver-first app for trips, loads, documents and payments — all on one screen.</p>
+        <span class="lbl" style="display:block;margin-top:14px" data-en="A brand of KKP Transports" data-ta="KKP டிரான்ஸ்போர்ட்ஸின் பிராண்ட்" data-hi="KKP ट्रांसपोर्ट्स का ब्रांड">A brand of KKP Transports</span>
+        <p class="desc" data-en="KKP Transports runs open body vehicles, trailers and containers with real-time GPS tracking on every load. 6 Way is its own driver app, used on every trip from assignment to payout." data-ta="KKP டிரான்ஸ்போர்ட்ஸ் திறந்த லாரிகள், டிரெய்லர்கள் மற்றும் கண்டெய்னர்களை இயக்குகிறது — ஒவ்வொரு சரக்கிலும் நேரடி GPS கண்காணிப்புடன். 6 வே என்பது இதன் சொந்த ஓட்டுநர் செயலி, ஒவ்வொரு பயணத்திலும் ஒப்படைப்பு முதல் பணம் வரை பயன்படுத்தப்படுகிறது." data-hi="KKP ट्रांसपोर्ट्स खुले ट्रक, ट्रेलर और कंटेनर चलाता है — हर लोड पर रियल-टाइम GPS ट्रैकिंग के साथ। 6 वे इसका अपना ड्राइवर ऐप है, जो हर ट्रिप में असाइनमेंट से भुगतान तक इस्तेमाल होता है।">KKP Transports runs open body vehicles, trailers and containers with real-time GPS tracking on every load. 6 Way is its own driver app, used on every trip from assignment to payout.</p>
+      </div>
+      <div class="app-qr" data-reveal="up">
+        <img src="assets/6way-qr.png" alt="QR code for the 6 Way app">
+        <b data-en="Scan QR Code to Download" data-ta="பதிவிறக்க QR குறியீட்டை ஸ்கேன் செய்யவும்" data-hi="डाउनलोड करने के लिए QR कोड स्कैन करें">Scan QR Code to Download</b>
+      </div>
+      <div class="app-phones" data-reveal="left" aria-hidden="true">
+        <!-- back phone (tilted): 6 Way logo -->
+        <div class="phone phone-back"><div class="scr scr-logo">
+          <img src="../assets/6way-logo.png" alt="">
+          <b>6 WAY</b>
+          <small data-en="Drive · Deliver · Done" data-ta="ஓட்டு · வழங்கு · முடி" data-hi="चलाएँ · पहुँचाएँ · पूरा करें">Drive · Deliver · Done</small>
+        </div></div>
+        <!-- front phone: the 6 Way app (Loads screen) -->
+        <div class="phone phone-front"><div class="scr"><img src="assets/6way-app-screen.png" alt="6 Way app – Loads screen"></div></div>
+      </div>
+      <p class="app-foot" data-en="6 Way App is operated and managed by KKP Transport." data-ta="6 வே செயலி KKP டிரான்ஸ்போர்ட் மூலம் இயக்கப்பட்டு நிர்வகிக்கப்படுகிறது." data-hi="6 वे ऐप KKP ट्रांसपोर्ट द्वारा संचालित और प्रबंधित है।">6 Way App is operated and managed by KKP Transport.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Services (dark) ===== -->
+<section class="dark pad has-route" id="services">
+  <div class="route rt-tr rt-dark" data-route="M300 40 H120 Q80 40 80 80 V220" data-size="300x220" data-dur="9"></div>
+  <div class="wrap" style="position:relative">
+    <div class="dark-head">
+      <div data-reveal="right">
+        <h2 data-en="Our Services" data-ta="எங்கள் சேவைகள்" data-hi="हमारी सेवाएं">Our Services</h2>
+        <p data-en="We provide comprehensive transportation solutions with GPS tracking and experienced drivers" data-ta="GPS கண்காணிப்பு மற்றும் அனுபவமிக்க ஓட்டுநர்களுடன் நாங்கள் விரிவான போக்குவரத்து தீர்வுகளை வழங்குகிறோம்" data-hi="हम GPS ट्रैकिंग और अनुभवी ड्राइवरों के साथ व्यापक परिवहन समाधान प्रदान करते हैं">We provide comprehensive transportation solutions with GPS tracking and experienced drivers</p>
+      </div>
+      <a href="#contact" class="pill-btn pb-orange" data-reveal="left"><span data-en="Get Quote" data-ta="மேற்கோள் பெறுக" data-hi="कोटेशन पाएं">Get Quote</span> <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="svc-grid">
+      <div class="svc" data-reveal="up-right">
+        <div class="chip"><img src="../assets/truckwhite.png" alt=""></div>
+        <div class="txt"><h3 data-en="Open Body Vehicles" data-ta="திறந்த லாரிகள்" data-hi="खुले ट्रक">Open Body Vehicles</h3>
+          <p data-en="From 1.5 ton pickups to 35 ton multi-axle trucks for diverse cargo needs" data-ta="1.5 டன் பிக்கப்களிலிருந்து 35 டன் பல அச்சு டிரக்குகள் வரை பல்வேறு சரக்கு தேவைகளுக்கு" data-hi="विविध कार्गो जरूरतों के लिए 1.5 टन पिकअप से 35 टन मल्टी-एक्सल ट्रकों तक">From 1.5 ton pickups to 35 ton multi-axle trucks for diverse cargo needs</p></div>
+      </div>
+      <div class="svc" data-reveal="up-right" style="--d:.1s">
+        <div class="chip"><img src="../assets/trailervehicle.png" alt=""></div>
+        <div class="txt"><h3 data-en="Trailer Services" data-ta="டிரெய்லர் சேவைகள்" data-hi="ट्रेलर सेवाएं">Trailer Services</h3>
+          <p data-en="40ft trailers, low bed, high bed, and semi bed trailers for heavy cargo" data-ta="கனமான சரக்குகளுக்கான 40 அடி டிரெய்லர்கள், குறைந்த படுக்கை, உயர் படுக்கை மற்றும் அரை படுக்கை டிரெய்லர்கள்" data-hi="भारी कार्गो के लिए 40 फुट ट्रेलर, लो बेड, हाई बेड और सेमी बेड ट्रेलर">40ft trailers, low bed, high bed, and semi bed trailers for heavy cargo</p></div>
+      </div>
+      <div class="svc" data-reveal="up-left" style="--d:.2s">
+        <div class="chip"><i class="fas fa-truck"></i></div>
+        <div class="txt"><h3 data-en="Container Transportation" data-ta="கொள்கலன் போக்குவரத்து" data-hi="कंटेनर परिवहन">Container Transportation</h3>
+          <p data-en="20ft and 32ft container vehicles for secure cargo transportation" data-ta="பாதுகாப்பான சரக்கு போக்குவரத்துக்கான 20 அடி மற்றும் 32 அடி கொள்கலன் வாகனங்கள்" data-hi="सुरक्षित कार्गो परिवहन के लिए 20 फुट और 32 फुट कंटेनर वाहन">20ft and 32ft container vehicles for secure cargo transportation</p></div>
+      </div>
+      <div class="svc" data-reveal="up-left" style="--d:.3s">
+        <div class="chip"><i class="fas fa-satellite-dish"></i></div>
+        <div class="txt"><h3 data-en="GPS Tracking" data-ta="GPS கண்காணிப்பு" data-hi="GPS ट्रैकिंग">GPS Tracking</h3>
+          <p data-en="Real-time tracking system for complete visibility of your cargo" data-ta="உங்கள் சரக்கின் முழுமையான தெரிவுநிலைக்கான நிகழ்நேர கண்காணிப்பு அமைப்பு" data-hi="आपके कार्गो की पूर्ण दृश्यता के लिए रियल-टाइम ट्रैकिंग सिस्टम">Real-time tracking system for complete visibility of your cargo</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Fleet: two moving loops ===== -->
+<section class="pad" id="fleet">
+  <div class="wrap">
+    <h2 class="big fl-title" data-reveal="right" data-en="Our <b>Fleet</b>" data-ta="எங்கள் <b>வாகனங்கள்</b>" data-hi="हमारा <b>बेड़ा</b>">Our <b>Fleet</b></h2>
+    <div class="row-label" data-reveal="up"><i class="fas fa-truck"></i><span data-en="Open Trucks" data-ta="திறந்த லாரிகள்" data-hi="खुले ट्रक">Open Trucks</span><span class="line"></span></div>
+  </div>
+  <!-- TOP: Open Trucks — big cards, big space, moves left, 30s per loop -->
+  <div class="loop fl-big" style="--speed:30s"><div class="loop-track"><div class="fl-card"><div class="fl-img"><img src="../assets/1.5t.png" alt="Pickup" loading="lazy"></div><div class="fl-name"><b data-en="Pickup - 1.5 ton" data-ta="பிக்கப் - 1.5 டன்" data-hi="पिकअप - 1.5 टन">Pickup - 1.5 ton</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/eicher7ton.jpg" alt="Eicher" loading="lazy"></div><div class="fl-name"><b data-en="Eicher - 7 ton" data-ta="ஐச்சர் - 7 டன்" data-hi="आइकर - 7 टन">Eicher - 7 ton</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/ecomet.png" alt="E.comet" loading="lazy"></div><div class="fl-name"><b data-en="E.comet - 10 ton" data-ta="ஈ.காமெட் - 10 டன்" data-hi="ई.कॉमेट - 10 टन">E.comet - 10 ton</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/tarasnew.jpg" alt="Taras" loading="lazy"></div><div class="fl-name"><b data-en="Taras - 19 ton" data-ta="டாரஸ் - 19 டன்" data-hi="तारास - 19 टन">Taras - 19 ton</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/12wheelnew.jpg" alt="12 wheel" loading="lazy"></div><div class="fl-name"><b data-en="12 wheel - 25 ton" data-ta="12 சக்கரம் - 25 டன்" data-hi="12 पहिया - 25 टन">12 wheel - 25 ton</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/16w.png" alt="16 wheel" loading="lazy"></div><div class="fl-name"><b data-en="16 wheel - 35 ton" data-ta="16 சக்கரம் - 35 டன்" data-hi="16 पहिया - 35 टन">16 wheel - 35 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/1.5t.png" alt="Pickup" loading="lazy"></div><div class="fl-name"><b data-en="Pickup - 1.5 ton" data-ta="பிக்கப் - 1.5 டன்" data-hi="पिकअप - 1.5 टन">Pickup - 1.5 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/eicher7ton.jpg" alt="Eicher" loading="lazy"></div><div class="fl-name"><b data-en="Eicher - 7 ton" data-ta="ஐச்சர் - 7 டன்" data-hi="आइकर - 7 टन">Eicher - 7 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/ecomet.png" alt="E.comet" loading="lazy"></div><div class="fl-name"><b data-en="E.comet - 10 ton" data-ta="ஈ.காமெட் - 10 டன்" data-hi="ई.कॉमेट - 10 टन">E.comet - 10 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/tarasnew.jpg" alt="Taras" loading="lazy"></div><div class="fl-name"><b data-en="Taras - 19 ton" data-ta="டாரஸ் - 19 டன்" data-hi="तारास - 19 टन">Taras - 19 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/12wheelnew.jpg" alt="12 wheel" loading="lazy"></div><div class="fl-name"><b data-en="12 wheel - 25 ton" data-ta="12 சக்கரம் - 25 டன்" data-hi="12 पहिया - 25 टन">12 wheel - 25 ton</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/16w.png" alt="16 wheel" loading="lazy"></div><div class="fl-name"><b data-en="16 wheel - 35 ton" data-ta="16 சக்கரம் - 35 டன்" data-hi="16 पहिया - 35 टन">16 wheel - 35 ton</b></div></div></div></div>
+  <div class="wrap" style="margin-top:34px">
+    <div class="row-label" data-reveal="up"><i class="fas fa-truck-moving"></i><span data-en="Container Vehicles" data-ta="கொள்கலன் வாகனங்கள்" data-hi="कंटेनर वाहन">Container Vehicles</span><span class="line"></span></div>
+  </div>
+  <!-- BOTTOM: Container Vehicles — small cards, small space, moves right, 45s per loop -->
+  <div class="loop fl-small reverse" style="--speed:45s"><div class="loop-track"><div class="fl-card"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/20ft.jpg" alt="20ft Container" loading="lazy"></div><div class="fl-name"><b data-en="20 Feet Container" data-ta="20 அடி கொள்கலன்" data-hi="20 फुट कंटेनर">20 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img"><img src="../assets/32feet.jpg" alt="32ft Container" loading="lazy"></div><div class="fl-name"><b data-en="32 Feet Container" data-ta="32 அடி கொள்கலன்" data-hi="32 फुट कंटेनर">32 Feet Container</b></div></div><div class="fl-card" aria-hidden="true"><div class="fl-img fit"><img src="../assets/trailer1.png" alt="Trailer" loading="lazy"></div><div class="fl-name"><b data-en="Trailer" data-ta="டிரெய்லர் லாரி" data-hi=" ट्रेलर ट्रक">Trailer</b></div></div></div></div>
+  <div class="wrap">
+    <div class="all-veh" data-reveal="zoom"><span><i class="fas fa-circle-check"></i><span data-en="All Types of Vehicles Available" data-ta="அனைத்து வகை வாகனங்களும் கிடைக்கும்" data-hi="सभी प्रकार के वाहन उपलब्ध">All Types of Vehicles Available</span></span></div>
+  </div>
+</section>
+
+<!-- ===== Careers banner + jobs ===== -->
+<section id="careers">
+  <div class="wrap">
+    <div class="banner" data-reveal="up">
+      <div class="route rt-bl" data-route="M0 60 H120 Q160 60 160 100 V200" data-size="200x200" data-dur="7"></div>
+      <div class="bl">
+        <h2 data-en="Join Our Team" data-ta="எங்கள் குழுவில் சேருங்கள்" data-hi="हमारी टीम से जुड़ें">Join Our Team</h2>
+        <p data-en="We are always looking for dedicated professionals to join our growing transportation family" data-ta="எங்கள் வளர்ந்து வரும் போக்குவரத்து குடும்பத்தில் சேர நாங்கள் எப்போதும் அர்ப்பணிப்பு மிக்க நிபுணர்களைத் தேடுகிறோம்" data-hi="हम अपने बढ़ते परिवहन परिवार में शामिल होने के लिए हमेशा समर्पित पेशेवरों की तलाश में रहते हैं">We are always looking for dedicated professionals to join our growing transportation family</p>
+        <a href="#jobs" class="pill-btn pb-white"><span data-en="Apply Now" data-ta="இப்போது விண்ணப்பிக்கவும்" data-hi="अभी आवेदन करें">Apply Now</span> <i class="fas fa-arrow-down"></i></a>
+      </div>
+      <svg viewBox="0 0 240 260" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"><path d="M10 250 C 60 200, 40 140, 110 110 S 170 60, 200 20"/><path d="M60 260 C 110 220, 100 170, 160 150 S 220 110, 235 80"/></g></svg>
+      <div class="br"><img src="assets/kkp-fleet.jpg" alt="KKP Transports trucks"></div>
+    </div>
+
+    <div class="jobs" id="jobs">
+      <div class="job" data-reveal="up-right"><span class="tag" data-en="Full Time" data-ta="முழு நேரம்" data-hi="पूर्णकालिक">Full Time</span>
+        <h3 data-en="Experienced Truck Driver" data-ta="அனுபவமிக்க டிரக் ஓட்டுநர்" data-hi="अनुभवी ट्रक ड्राइवर">Experienced Truck Driver</h3>
+        <ul class="job-rows"><li><strong data-en="Experience:" data-ta="அனுபவம்:" data-hi="अनुभव:">Experience:</strong> <span data-en="5+ years in heavy vehicle driving" data-ta="கனரக வாகன ஓட்டுதலில் 5+ ஆண்டுகள்" data-hi="भारी वाहन चलाने में 5+ वर्ष">5+ years in heavy vehicle driving</span></li><li><strong data-en="Requirements:" data-ta="தேவைகள்:" data-hi="आवश्यकताएं:">Requirements:</strong> <span data-en="Valid commercial driving license, clean driving record" data-ta="செல்லுபடியாகும் வணிக ஓட்டுநர் உரிமம், சுத்தமான ஓட்டுநர் பதிவு" data-hi="वैध वाणिज्यिक ड्राइविंग लाइसेंस, साफ ड्राइविंग रिकॉर्ड">Valid commercial driving license, clean driving record</span></li><li><strong data-en="Salary:" data-ta="சம்பளம்:" data-hi="वेतन:">Salary:</strong> <span data-en="₹25,000 - ₹35,000/month" data-ta="₹25,000 - ₹35,000/மாதம்" data-hi="₹25,000 - ₹35,000/महीना">₹25,000 - ₹35,000/month</span></li></ul></div>
+      <div class="job" data-reveal="up" style="--d:.1s"><span class="tag" data-en="Full Time" data-ta="முழு நேரம்" data-hi="पूर्णकालिक">Full Time</span>
+        <h3 data-en="Fleet Manager" data-ta="வாகனப் படை மேலாளர்" data-hi="फ्लीट मैनेजर">Fleet Manager</h3>
+        <ul class="job-rows"><li><strong data-en="Experience:" data-ta="அனுபவம்:" data-hi="अनुभव:">Experience:</strong> <span data-en="3+ years in logistics management" data-ta="தளவாட நிர்வாகத்தில் 3+ ஆண்டுகள்" data-hi="लॉजिस्टिक्स प्रबंधन में 3+ वर्ष">3+ years in logistics management</span></li><li><strong data-en="Requirements:" data-ta="தேவைகள்:" data-hi="आवश्यकताएं:">Requirements:</strong> <span data-en="Bachelor&#x27;s degree, knowledge of GPS tracking systems" data-ta="இளங்கலை பட்டம், GPS கண்காணிப்பு அமைப்புகளின் அறிவு" data-hi="स्नातक की डिग्री, GPS ट्रैकिंग सिस्टम का ज्ञान">Bachelor's degree, knowledge of GPS tracking systems</span></li><li><strong data-en="Salary:" data-ta="சம்பளம்:" data-hi="वेतन:">Salary:</strong> <span data-en="₹30,000 - ₹45,000/month" data-ta="₹30,000 - ₹45,000/மாதம்" data-hi="₹30,000 - ₹45,000/महीना">₹30,000 - ₹45,000/month</span></li></ul></div>
+      <div class="job" data-reveal="up-left" style="--d:.2s"><span class="tag" data-en="Full Time" data-ta="முழு நேரம்" data-hi="पूर्णकालिक">Full Time</span>
+        <h3 data-en="Customer Service Executive" data-ta="வாடிக்கையாளர் சேவை நிர்வாகி" data-hi="ग्राहक सेवा कार्यकारी">Customer Service Executive</h3>
+        <ul class="job-rows"><li><strong data-en="Experience:" data-ta="அனுபவம்:" data-hi="अनुभव:">Experience:</strong> <span data-en="2+ years in customer service" data-ta="வாடிக்கையாளர் சேவையில் 2+ ஆண்டுகள்" data-hi="ग्राहक सेवा में 2+ वर्ष">2+ years in customer service</span></li><li><strong data-en="Requirements:" data-ta="தேவைகள்:" data-hi="आवश्यकताएं:">Requirements:</strong> <span data-en="Excellent communication skills, multilingual preferred" data-ta="சிறந்த தொடர்பு திறன், பன்மொழி விருப்பம்" data-hi="उत्कृष्ट संचार कौशल, बहुभाषी पसंदीदा">Excellent communication skills, multilingual preferred</span></li><li><strong data-en="Salary:" data-ta="சம்பளம்:" data-hi="वेतन:">Salary:</strong> <span data-en="₹18,000 - ₹25,000/month" data-ta="₹18,000 - ₹25,000/மாதம்" data-hi="₹18,000 - ₹25,000/महीना">₹18,000 - ₹25,000/month</span></li></ul></div>
+      <div class="job" data-reveal="up-right"><span class="tag" data-en="Full Time" data-ta="முழு நேரம்" data-hi="पूर्णकालिक">Full Time</span>
+        <h3 data-en="Warehouse Supervisor" data-ta="கிடங்கு மேற்பார்வையாளர்" data-hi="गोदाम पर्यवेक्षक">Warehouse Supervisor</h3>
+        <ul class="job-rows"><li><strong data-en="Experience:" data-ta="அனுபவம்:" data-hi="अनुभव:">Experience:</strong> <span data-en="4+ years in warehouse operations" data-ta="கிடங்கு நடவடிக்கைகளில் 4+ ஆண்டுகள்" data-hi="गोदाम संचालन में 4+ वर्ष">4+ years in warehouse operations</span></li><li><strong data-en="Requirements:" data-ta="தேவைகள்:" data-hi="आवश्यकताएं:">Requirements:</strong> <span data-en="Leadership skills, inventory management experience" data-ta="தலைமைத்துவ திறன், சரக்கு நிர்வாக அனுபவம்" data-hi="नेतृत्व कौशल, इन्वेंटरी प्रबंधन का अनुभव">Leadership skills, inventory management experience</span></li><li><strong data-en="Salary:" data-ta="சம்பளம்:" data-hi="वेतन:">Salary:</strong> <span data-en="₹22,000 - ₹32,000/month" data-ta="₹22,000 - ₹32,000/மாதம்" data-hi="₹22,000 - ₹32,000/महीना">₹22,000 - ₹32,000/month</span></li></ul></div>
+      <div class="job" data-reveal="up" style="--d:.1s"><span class="tag" data-en="Full Time" data-ta="முழு நேரம்" data-hi="पूर्णकालिक">Full Time</span>
+        <h3 data-en="Maintenance Technician" data-ta="பராமரிப்பு தொழில்நுட்பவியலாளர்" data-hi="रखरखाव तकनीशियन">Maintenance Technician</h3>
+        <ul class="job-rows"><li><strong data-en="Experience:" data-ta="அனுபவம்:" data-hi="अनुभव:">Experience:</strong> <span data-en="3+ years in vehicle maintenance" data-ta="வாகன பராமரிப்பில் 3+ ஆண்டுகள்" data-hi="वाहन रखरखाव में 3+ वर्ष">3+ years in vehicle maintenance</span></li><li><strong data-en="Requirements:" data-ta="தேவைகள்:" data-hi="आवश्यकताएं:">Requirements:</strong> <span data-en="Technical certification, heavy vehicle repair experience" data-ta="தொழில்நுட்ப சான்றிதழ், கனரக வாகன பழுதுபார்ப்பு அனுபவம்" data-hi="तकनीकी प्रमाणन, भारी वाहन मरम्मत का अनुभव">Technical certification, heavy vehicle repair experience</span></li><li><strong data-en="Salary:" data-ta="சம்பளம்:" data-hi="वेतन:">Salary:</strong> <span data-en="₹20,000 - ₹30,000/month" data-ta="₹20,000 - ₹30,000/மாதம்" data-hi="₹20,000 - ₹30,000/महीना">₹20,000 - ₹30,000/month</span></li></ul></div>
+      <div class="job job-apply" data-reveal="up-left" style="--d:.2s"><span class="tag" data-en="Apply Now" data-ta="இப்போது விண்ணப்பிக்கவும்" data-hi="अभी आवेदन करें">Apply Now</span>
+        <p data-en="Send your resume to" data-ta="உங்கள் விண்ணப்பத்தை அனுப்பவும்" data-hi="अपना रिज्यूमे भेजें">Send your resume to</p>
+        <a class="ap-link" href="mailto:kkptransports@gmail.com"><i class="fas fa-envelope"></i>kkptransports@gmail.com</a>
+        <p data-en="or call us at" data-ta="அல்லது எங்களை அழைக்கவும்" data-hi="या हमें फोन करें">or call us at</p>
+        <a class="ap-link" href="tel:+919487560072"><i class="fas fa-phone"></i>+91 9487560072</a>
+        <a class="ap-link" href="tel:+919600853572"><i class="fas fa-phone"></i>+91 9600853572</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Emblem divider ===== -->
+<div class="emblem" data-reveal="zoom">
+  <div class="badge"><div class="logo" role="img" aria-label="KKP Transports logo"></div><small data-en="Since 2005 · Safe and Fast!" data-ta="2005 முதல் · பாதுகாப்பான & வேகமான!" data-hi="2005 से · सुरक्षित और तेज़!">Since 2005 · Safe and Fast!</small></div>
+</div>
+
+<!-- ===== Clients marquee ===== -->
+<section class="pad" id="clients" style="padding-top:60px">
+  <div class="wrap">
+    <h2 class="big center" data-reveal="up" data-en="Our Valued <b>Clients</b>" data-ta="எங்கள் மதிப்புமிக்க <b>வாடிக்கையாளர்கள்</b>" data-hi="हमारे मूल्यवान <b>ग्राहक</b>">Our Valued <b>Clients</b></h2>
+  </div>
+  <div class="marquee" data-reveal="up">
+    <div class="mq-row" id="mq1"></div>
+    <div class="mq-row rev" id="mq2"></div>
+  </div>
+</section>
+
+<!-- ===== Footer with contact ===== -->
+<footer id="contact">
+  <div class="wrap">
+    <div class="f-top">
+      <div data-reveal="right">
+        <h2 data-en="Contact Us" data-ta="தொடர்பு" data-hi="संपर्क करें">Contact Us</h2>
+        <p style="margin-top:12px;font-size:1.1rem" data-en="Please feel free to contact us. Kindly fill this form." data-ta="எங்களை தொடர்பு கொள்ளத் தயங்க வேண்டாம். தயவுசெய்து இந்த படிவத்தை பூர்த்தி செய்யவும்." data-hi="कृपया हमसे संपर्क करने में संकोच न करें। कृपया इस फॉर्म को भरें।">Please feel free to contact us. Kindly fill this form.</p>
+        <div class="f-left-cards">
+          <div class="f-card"><h4><i class="fas fa-envelope"></i><span data-en="Email" data-ta="மின்னஞ்சல்" data-hi="ईमेल">Email</span></h4>
+          <a href="mailto:kkptransports@gmail.com">kkptransports@gmail.com</a></div>
+          <div class="f-cta">
+            <div><b data-en="Get a Quote" data-ta="மேற்கோள் பெறுக" data-hi="कोटेशन प्राप्त करें">Get a Quote</b><div style="font-size:.9rem;color:var(--muted)" data-en="Please feel free to contact us. Kindly fill this form." data-ta="எங்களை தொடர்பு கொள்ளத் தயங்க வேண்டாம். தயவுசெய்து இந்த படிவத்தை பூர்த்தி செய்யவும்." data-hi="कृपया हमसे संपर्क करने में संकोच न करें। कृपया इस फॉर्म को भरें।">Please feel free to contact us. Kindly fill this form.</div></div>
+            <a class="pill-btn pb-orange" target="_blank" rel="noopener" href="https://forms.zohopublic.in/officekkplog1/form/KKPTRANSPORTS/formperma/KtBqpNRWSHsqY2r4uYcbfgXPzhVliFHLrTdGyhY3vbo"><span data-en="Open Enquiry Form" data-ta="விசாரணை படிவம்" data-hi="इन्क्वायरी फॉर्म">Open Enquiry Form</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="f-cards" data-reveal="left">
+        <div class="f-card"><h4><i class="fas fa-location-dot"></i><span data-en="Head Office" data-ta="தலைமை அலுவல்" data-hi="मुख्यालय">Head Office</span></h4>
+          <a class="map-link" href="https://maps.app.goo.gl/fhVrPuEvk98CpaEz6" target="_blank" rel="noopener" title="Open in Google Maps" aria-label="Head Office address – open in Google Maps"><span data-en="KKP TRANSPORTS ,&lt;br&gt;Old Sugar Mill Opposite,&lt;br&gt;Thuraiyur Road&lt;br&gt;Musiri, Trichy District,&lt;br&gt;Tamil Nadu 621211" data-ta="கேகேபி டிரான்ஸ்போர்ட்ஸ்,&lt;br&gt;பழைய சர்க்கரை ஆலைக்கு எதிரில்,&lt;br&gt;துரையூர் சாலை&lt;br&gt;முசிரி, திருச்சி மாவட்டம்,&lt;br&gt;தமிழ்நாடு 621211" data-hi="केकेपी ट्रांसपोर्ट्स,&lt;br&gt;पुरानी शुगर मिल के सामने,&lt;br&gt;थुरैयूर रोड,&lt;br&gt;मुसिरी, तिरुचिरापल्ली ज़िला,&lt;br&gt;तमिलनाडु – 621211">KKP TRANSPORTS,<br>Old Sugar Mill Opposite,<br>Thuraiyur Road<br>Musiri, Trichy District,<br>Tamil Nadu 621211</span></a></div>
+        <div class="f-card"><h4><i class="fas fa-phone"></i><span data-en="Phone Numbers-Head Office" data-ta="தொலைபேசி எண்கள்-தலைமை அலுவல்" data-hi="फोन नंबर-मुख्यालय">Phone Numbers-Head Office</span></h4>
+          <a href="tel:+919487560072">+91 9487560072</a><a href="tel:+919487560072">+91 9543560072</a><a href="tel:+919543560072">+91 9345096974</a></div>
+        <div class="f-card"><h4><i class="fas fa-location-dot"></i><span data-en="Branch Office" data-ta="கிளை அலுவல்" data-hi="शाखा कार्यालय">Branch Office</span></h4>
+          <span data-en="Building Door No : 982/16,&lt;br&gt;Rasanayakanpatti,&lt;br&gt;Near Boothagudi Toll Plazza,&lt;br&gt;Viralimalai TK,&lt;br&gt;Pudukkottai District,&lt;br&gt;Pin- 621316" data-ta="கதவு எண் 982/16,&lt;br&gt;ராசநாயக்கன்பட்டி,&lt;br&gt;பூதக்குடி கிராமம்,&lt;br&gt;டோல் பிளாசா அருகில்,&lt;br&gt;விராலிமலை,&lt;br&gt;புதுக்கோட்டை மாவட்டம்,&lt;br&gt;621316" data-hi="भवन द्वार संख्या : 982/16,&lt;br&gt;रासनायकनपट्टी,&lt;br&gt;भूतकुडी टोल प्लाज़ा के पास,&lt;br&gt;विरालिमलाई तहसील,&lt;br&gt;पुदुक्कोट्टै जिला,&lt;br&gt;पिन- 621316">Building Door No : 982/16,<br>Rasanayakanpatti,<br>Near Boothagudi Toll Plazza,<br>Viralimalai TK,<br>Pudukkottai District,<br>Pin- 621316</span></div>
+        <div class="f-card"><h4><i class="fas fa-phone"></i><span data-en="Phone Numbers-Branch Office" data-ta="தொலைபேசி எண்கள்-கிளை அலுவல்" data-hi="फोन नंबर-शाखा कार्यालय">Phone Numbers-Branch Office</span></h4>
+          <a href="tel:+919487560072">+91 9487560072</a><a href="tel:+919487560072">+91 9345096971</a><a href="tel:+919543560072">+91 9443260072</a></div>
+      </div>
+    </div>
+    <div class="f-route"><div class="route" data-route="M-40 70 H360 Q400 70 400 110 V150|M545 150 V58 Q545 18 585 18 H890 Q930 18 930 58 V150" data-size="1100x150" data-dur="10"></div></div>
+    <div class="f-mid">
+      <div>
+        <div class="f-logo"><img src="assets/kkp-logo-white.png" alt="KKP Transports logo"></div>
+        <ul>
+          <li><i class="fas fa-envelope"></i> <a href="mailto:kkptransports@gmail.com">kkptransports@gmail.com</a></li>
+          <li><i class="fas fa-phone"></i> <a href="tel:+919487560072">+91 94875 60072</a></li>
+          <li><i class="fas fa-file-invoice"></i> GSTIN 33AALFK4322J1ZE · PAN AALFK4322J</li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="Quick Links" data-ta="விரைவு இணைப்புகள்" data-hi="त्वरित लिंक">Quick Links</h4>
+        <ul>
+          <li><a href="#home" data-en="Home" data-ta="முகப்பு" data-hi="होम">Home</a></li>
+          <li><a href="#about" data-en="About Us" data-ta="எங்களைப் பற்றி" data-hi="हमारे बारे में">About Us</a></li>
+          <li><a href="#services" data-en="Services" data-ta="சேவைகள்" data-hi="सेवाएं">Services</a></li>
+          <li><a href="#fleet" data-en="Our Fleet" data-ta="எங்கள் வாகனங்கள்" data-hi="हमारा बेड़ा">Our Fleet</a></li>
+          <li><a href="#careers" data-en="Careers" data-ta="வேலைவாய்ப்புகள்" data-hi="करियर">Careers</a></li>
+          <li><a href="#clients" data-en="Clients" data-ta="வாடிக்கையாளர்கள்" data-hi="ग्राहक">Clients</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="Services" data-ta="சேவைகள்" data-hi="सेवाएं">Services</h4>
+        <ul>
+          <li data-en="Open Body Vehicles" data-ta="திறந்த லாரிகள்" data-hi="खुले ट्रक">Open Body Vehicles</li>
+          <li data-en="Trailer Services" data-ta="டிரெய்லர் சேவைகள்" data-hi="ट्रेलर सेवाएं">Trailer Services</li>
+          <li data-en="Container Transportation" data-ta="கொள்கலன் போக்குவரத்து" data-hi="कंटेनर परिवहन">Container Transportation</li>
+          <li data-en="GPS Tracking" data-ta="GPS கண்காணிப்பு" data-hi="GPS ट्रैकिंग">GPS Tracking</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="f-bar"><div class="wrap">
+    <span data-en="© 2025 KKP TRANSPORTS. All rights reserved." data-ta="© 2025 KKP டிரான்ஸ்போர்ட்ஸ். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டுள்ளன." data-hi="© 2025 KKP ट्रांसपोर्ट्स. सर्वाधिकार सुरक्षित।">© 2025 KKP TRANSPORTS. All rights reserved.</span>
+    <span data-en="Musiri, Trichy District, Tamil Nadu 621211" data-ta="முசிரி, திருச்சி மாவட்டம், தமிழ்நாடு 621211" data-hi="मुसिरी, तिरुचिरापल्ली ज़िला, तमिलनाडु 621211">Musiri, Trichy District, Tamil Nadu 621211</span>
+  </div></div>
+</footer>
+
+<div class="floats">
+  <a class="fl-call" href="tel:+919487560072" aria-label="Call KKP Transports"><i class="fas fa-phone"></i></a>
+  <button class="fl-top" id="toTop" aria-label="Back to top"><i class="fas fa-chevron-up"></i></button>
+</div>
+
+<!-- ===== Colour switcher ===== -->
+<button class="cs-toggle" id="csToggle" aria-expanded="false" aria-controls="csPanel">
+  <span class="dots"><i style="background:var(--navy)"></i><i style="background:var(--sky)"></i><i style="background:var(--orange)"></i><i style="background:var(--red)"></i></span>
+  <span id="csToggleName">Colours</span>
+</button>
+<div class="cs-panel" id="csPanel" role="dialog" aria-label="Colour variants">
+  <div class="cs-head"><b>Colour variants</b><button id="csClose" aria-label="Close">&times;</button></div>
+  <p class="cs-sub">Shades of the KKP logo palette. Keys: <b>←</b> / <b>→</b> to step through, <b>H</b> to hide this panel.</p>
+  <div class="cs-list" id="csList"></div>
+  <div class="cs-codes"><small>Current colours (click to copy)</small><div class="cs-grid" id="csCodes"></div></div>
+  <div class="cs-nav"><button id="csPrev">&larr; Previous</button><button id="csNext">Next &rarr;</button></div>
+</div>
+<div class="cs-toast" id="csToast"></div>
+
+<script>
+/* ---------- Clients (from the latest site, 22) ---------- */
+const CLIENTS = [
+  ['img','windia.png','Windia Chemicals Pvt Ltd'],
+  ['img','vectus.jpg','Vectus Ploymers Private Limited'],
+  ['img','mm.jpg','M.M.Forgings Limited'],
+  ['img','trichy.jpg','Trichy Metals and Alloys'],
+  ['img','abi.png','Abhinava Metaliks Pvt Ltd'],
+  ['img','rk.png','RK Metals Roofings Private ltd'],
+  ['img','swelect.jpg','Swelect Energy Systems Limited'],
+  ['img','bengal.png','Bengal Packs Pvt Ltd'],
+  ['img','bentoli.png','Bentoli Agrinutrition Pvt ltd'],
+  ['local','client-ecomaterials.png','Eco Materials India Pvt Ltd, Pulivalam'],
+  ['mono','SIP','South India Pulverising Mills, Pulivalam'],
+  ['img','sintex.svg','Sintex-BAPL Limited, Puduchathiram'],
+  ['img','rnsolar.png','R N Solar Industry, Dindigul'],
+  ['local','client-morning-solar.png','M/S Morning Solar, Trichy'],
+  ['local','client-axis-engineering.png','Axis Engineering, Dindigul'],
+  ['local','client-sri-ganesha-packers.png','Sri Ganesha Packers, Viralimalai'],
+  ['local','client-vrm-structures.png','VRM Structures India Pvt Ltd, Puzhal, Chennai'],
+  ['local','client-vethaa.png','Sri Vethaa Dairy Pvt Ltd, Musiri &amp; Ulundurpet'],
+  ['dark','vinir.webp','Vinir Engineering Limited, Bangalore']
+];
+const card = ([t,v,n]) => `<div class="client">${t==='mono' ? `<div class="mono">${v}</div>` : `<img ${t==='dark'?'class="dark-logo"':''} src="${t==='local'?'assets/':'../assets/'}${v}" alt="" loading="lazy">`}<span>${n}</span></div>`;
+const half1 = CLIENTS.slice(0,11).map(card).join(''), half2 = CLIENTS.slice(11).map(card).join('');
+document.getElementById('mq1').innerHTML = half1 + half1;   // doubled for a seamless loop
+document.getElementById('mq2').innerHTML = half2 + half2;
+
+/* ---------- Route lines with trucks driving along them ---------- */
+const TRUCK = `<g><rect x="-13" y="-7.5" width="16" height="10" rx="1.5" style="fill:var(--amber)"/><path d="M3.5 -4.5h4.6l3.6 3.7v4.3h-8.2z" style="fill:var(--orange)"/><path d="M5 -3.2h2.6l2.2 2.3H5z" fill="#fff" opacity=".9"/><circle cx="-8" cy="3.6" r="2.2" style="fill:var(--ink)" stroke="#fff" stroke-width=".8"/><circle cx="7.5" cy="3.6" r="2.2" style="fill:var(--ink)" stroke="#fff" stroke-width=".8"/></g>`;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('[data-route]').forEach(el => {
+  const [w, h] = el.dataset.size.split('x'), dur = +(el.dataset.dur || 9);
+  const paths = el.dataset.route.split('|');
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">` + paths.map((d, i) => {
+    return `<path class="ln" d="${d}"/>` +
+      `<g>${TRUCK}<animateMotion dur="${dur + i * 2}s" begin="${-i * 3}s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="${d}"/></g>`;
+  }).join('') + `</svg>`;
+  if (reduceMotion) { const svg = el.querySelector('svg'); svg.pauseAnimations(); svg.setCurrentTime(dur * .3); }
+});
+
+/* ---------- Truck loading screen: hides once the page has loaded (max 2.2s) ---------- */
+(() => {
+  const ld = document.getElementById('loader'); if (!ld) return;
+  const t0 = performance.now();
+  const hide = () => setTimeout(() => ld.classList.add('done'), Math.max(0, 900 - (performance.now() - t0)));
+  addEventListener('load', hide); setTimeout(() => ld.classList.add('done'), 2200);
+})();
+
+/* ---------- Scroll reveal ---------- */
+const reveal = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); reveal.unobserve(e.target); } }), {threshold:.15, rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('[data-reveal]').forEach(el => reveal.observe(el));
+
+/* ---------- Count-up numbers ---------- */
+const counter = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; counter.unobserve(e.target);
+  const el = e.target, end = +el.dataset.count, suf = el.dataset.suffix || '', t0 = performance.now(), dur = 1400;
+  const step = now => { const p = Math.min((now - t0)/dur, 1), v = Math.round(end * (1 - Math.pow(1-p, 3)));
+    el.textContent = v.toLocaleString('en-IN') + suf; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}), {threshold:.6});
+document.querySelectorAll('[data-count]').forEach(el => counter.observe(el));
+
+/* ---------- Nav: shadow on scroll, active link, back-to-top ---------- */
+const nav = document.getElementById('nav'), toTop = document.getElementById('toTop');
+addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', scrollY > 30);
+  toTop.classList.toggle('show', scrollY > 600);
+}, {passive:true});
+toTop.addEventListener('click', () => scrollTo({top:0, behavior:'smooth'}));
+const links = [...document.querySelectorAll('#navLinks a')];
+const spy = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+}), {rootMargin:'-45% 0px -50% 0px'});
+['home','about','services','fleet','careers','clients','contact'].forEach(id => spy.observe(document.getElementById(id)));
+
+/* ---------- Mobile drawer ---------- */
+const drawer = document.getElementById('drawer');
+const setDrawer = o => { drawer.classList.toggle('open', o); drawer.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; };
+document.getElementById('burger').addEventListener('click', () => setDrawer(true));
+drawer.addEventListener('click', e => { if (e.target.closest('[data-close], a.dl')) setDrawer(false); });
+
+/* ---------- Banner video ----------
+   Starts by itself (muted) when the page opens and pauses when scrolled away.
+   Browsers block sound until the visitor clicks, so it has a "Tap for sound" button. */
+const vid = document.getElementById('heroVideo'), snd = document.getElementById('sound');
+const heroCard = document.querySelector('.hero-card');
+const SND = { en:['Tap for sound','Sound on'], ta:['ஒலிக்கு தட்டவும்','ஒலி இயக்கத்தில்'], hi:['आवाज़ के लिए टैप करें','आवाज़ चालू'] };
+
+function sndLabel(btn, on){
+  const t = SND[document.documentElement.lang] || SND.en;
+  btn.innerHTML = `<i class="fas ${on ? 'fa-volume-high' : 'fa-volume-xmark'}"></i><span>${on ? t[1] : t[0]}</span>`;
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on);
+}
+function renderSnd(){ sndLabel(snd, !vid.muted); }
+
+// Banner video
+vid.addEventListener('error', () => { vid.remove(); snd.hidden = true; }, true);
+
+// Your KKP logo follows the video's own round logo frame by frame (positions measured from the video, 30 fps).
+// [time in seconds, sideways offset in video pixels]; 0 = resting position.
+const vidLogo = document.getElementById('vidLogo'), vidBand = document.getElementById('vidBand');
+const LOGO_X = [[0.5,-260],[0.533,-182],[0.567,-164],[0.6,-148],[0.633,-133],[0.667,-119],[0.7,-107],[0.733,-96],[0.767,-86],
+  [0.8,-78],[0.833,-70],[0.867,-63],[0.9,-56],[0.933,-51],[0.967,-46],[1.0,-41],[1.1,-30],[1.2,-22],[1.3,-16],[1.4,-11],
+  [1.5,-7],[1.6,-5],[1.7,-3],[1.8,-2],[1.9,-1],[2.0,0],[13.8,0],[13.867,-1],[13.933,-5],[14.0,-10],[14.067,-17],
+  [14.133,-26],[14.2,-38],[14.267,-53],[14.333,-71],[14.4,-94],[14.467,-126],[14.533,-175],[14.567,-230]];
+const LOGO_OP = [[0.5,0],[0.7,1],[14.45,1],[14.567,0]];
+const lerpTable = (tab, t) => {
+  if (t <= tab[0][0]) return tab[0][1];
+  for (let i = 1; i < tab.length; i++) if (t <= tab[i][0]) {
+    const [t0, v0] = tab[i - 1], [t1, v1] = tab[i]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+  }
+  return tab[tab.length - 1][1];
+};
+const logoTick = () => {
+  const t = vid.currentTime;
+  // theme band + words: shown while the video's gold title band is on screen; words switch at 7.3s like the video
+  vidBand.classList.toggle('show', t >= 0.25 && t < 14.6);
+  vidBand.classList.toggle('p2', t >= 7.3);
+  if (t < 0.5 || t > 14.567) { vidLogo.style.opacity = 0; return; }
+  vidLogo.style.opacity = lerpTable(LOGO_OP, t);
+  vidLogo.style.transform = `translateX(${(lerpTable(LOGO_X, t) / 1920 * 100).toFixed(3)}%)`;
+};
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+  const onFrame = () => { logoTick(); vid.requestVideoFrameCallback(onFrame); };
+  vid.requestVideoFrameCallback(onFrame);
+} else vid.addEventListener('timeupdate', logoTick);
+vid.addEventListener('seeked', logoTick);
+snd.addEventListener('click', () => {
+  vid.muted = !vid.muted;
+  if (!vid.muted) vid.play().catch(()=>{});
+  renderSnd();
+});
+
+// Play when the banner is on screen, pause when scrolled away
+const videoWatch = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) vid.play().catch(()=>{}); else vid.pause();
+}), { threshold: .5 });
+videoWatch.observe(heroCard);
+renderSnd();
+
+/* ---------- Quote card toggle ---------- */
+document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.toggle button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.qc-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + b.dataset.pane));
+}));
+
+/* ---------- Sliders (arrows) + fleet tabs ---------- */
+document.querySelectorAll('[data-scroll]').forEach(b => b.addEventListener('click', () => {
+  const id = b.dataset.scroll;
+  const track = id === 'fleet' ? document.querySelector('.fleet-panel.active') : document.getElementById(id);
+  const cardW = track.firstElementChild.getBoundingClientRect().width + 22;
+  const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 5;
+  if (+b.dataset.dir > 0 && atEnd) track.scrollTo({left:0, behavior:'smooth'});
+  else track.scrollBy({left: cardW * +b.dataset.dir, behavior:'smooth'});
+}));
+document.querySelectorAll('.tabs button').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.fleet-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + t.dataset.panel));
+}));
+
+/* ---------- Language switch ---------- */
+function setLang(l){
+  document.querySelectorAll('[data-' + l + ']').forEach(el => { el.innerHTML = el.getAttribute('data-' + l); });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+  document.body.classList.remove('lang-en','lang-ta','lang-hi'); document.body.classList.add('lang-' + l);
+  document.documentElement.lang = l;
+  renderSnd();
+  try{ localStorage.setItem('kkp-proto-lang', l); }catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+try{ const s = localStorage.getItem('kkp-proto-lang'); if (s && s !== 'en') setLang(s); }catch(e){}
+
+/* ---------- Colour switcher ---------- */
+const THEMES = [
+  {id:'original', name:'Original', note:'Exact logo colours',      c:['#0B3C8C','#0A6FC2','#12A7E6','#FFB800','#FF6A00','#E31E24']},
+  {id:'royal',    name:'Royal',    note:'Deeper blue, richer red', c:['#0A2A6B','#1546A8','#2F7BEA','#FFC233','#F57C00','#D3132A']},
+  {id:'ocean',    name:'Ocean',    note:'Teal-leaning blue',       c:['#073B5C','#0B7BAF','#1FC0E8','#FFB400','#FF8A00','#E5302D']},
+  {id:'sunset',   name:'Sunset',   note:'Warmer orange accents',   c:['#0E3A80','#1060B8','#3C9BE0','#FF9F1C','#F2541B','#C8102E']},
+  {id:'midnight', name:'Midnight', note:'Darker, more corporate',  c:['#08224F','#0D4E9C','#1489D1','#F5B301','#E86A10','#D7191F']},
+  {id:'fresh',    name:'Fresh',    note:'Lighter and brighter',    c:['#1450B4','#1E88E5','#29B6F6','#FFCA28','#FF7043','#F4333B']}
+];
+const ROLES = ['Navy','Blue','Sky','Amber','Orange','Red'];
+const csPanel = document.getElementById('csPanel'), csToggle = document.getElementById('csToggle'),
+      csList = document.getElementById('csList'), csCodes = document.getElementById('csCodes');
+let csIndex = 0;
+csList.innerHTML = THEMES.map((t,i) => `<button class="cs-opt" data-i="${i}"><span class="cs-sw">${t.c.map(x => `<i style="background:${x}"></i>`).join('')}</span><span class="cs-name"><b>${t.name}</b><small>${t.note}</small></span><i class="fas fa-check tick"></i></button>`).join('');
+function toast(m){ const el = document.getElementById('csToast'); el.textContent = m; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
+function applyTheme(i, announce){
+  csIndex = (i + THEMES.length) % THEMES.length; const t = THEMES[csIndex];
+  if (t.id === 'original') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t.id);
+  csList.querySelectorAll('.cs-opt').forEach((b,k) => b.classList.toggle('active', k === csIndex));
+  csCodes.innerHTML = t.c.map((x,k) => `<button class="cs-code" data-hex="${x}"><i style="background:${x}"></i>${x}<span>${ROLES[k]}</span></button>`).join('');
+  document.getElementById('csToggleName').textContent = t.name;
+  try{ localStorage.setItem('kkp-proto-theme', t.id); }catch(e){}
+  const u = new URL(location.href); u.searchParams.set('theme', t.id); history.replaceState(null, '', u);
+  if (announce) toast(t.name + ' – ' + t.note);
+}
+const togglePanel = o => { const open = o ?? !csPanel.classList.contains('open'); csPanel.classList.toggle('open', open); csToggle.setAttribute('aria-expanded', open); };
+csToggle.addEventListener('click', () => togglePanel());
+document.getElementById('csClose').addEventListener('click', () => togglePanel(false));
+csList.addEventListener('click', e => { const b = e.target.closest('.cs-opt'); if (b) applyTheme(+b.dataset.i, true); });
+document.getElementById('csPrev').addEventListener('click', () => applyTheme(csIndex - 1, true));
+document.getElementById('csNext').addEventListener('click', () => applyTheme(csIndex + 1, true));
+csCodes.addEventListener('click', e => { const b = e.target.closest('.cs-code'); if (!b) return;
+  (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.hex) : Promise.reject()).then(() => toast('Copied ' + b.dataset.hex), () => toast(b.dataset.hex)); });
+document.addEventListener('keydown', e => {
+  if ((e.target.closest && e.target.closest('input,textarea,select')) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight') applyTheme(csIndex + 1, true);
+  else if (e.key === 'ArrowLeft') applyTheme(csIndex - 1, true);
+  else if (e.key.toLowerCase() === 'h') document.body.classList.toggle('cs-hidden');
+  else if (e.key === 'Escape'){ togglePanel(false); setDrawer(false); }
+});
+(function(){ let id = new URLSearchParams(location.search).get('theme');
+  if (!id){ try{ id = localStorage.getItem('kkp-proto-theme'); }catch(e){} }
+  const i = THEMES.findIndex(t => t.id === id); applyTheme(i < 0 ? 0 : i, false); })();
+</script>
+</body>
+</html>
