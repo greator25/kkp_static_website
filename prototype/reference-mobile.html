@@ -1048,18 +1048,18 @@ const CLIENTS = [
   ['img','bentoli.png','Bentoli Agrinutrition Pvt ltd'],
   ['img','arvind.png','Aravind Engineering Private Limited'],
   ['img','ideal.jpg','Ideal Drymixes (India) Pvt Ltd'],
-  ['mono','EM','Eco Materials India Pvt Ltd, Pulivalam'],
+  ['local','client-ecomaterials.png','Eco Materials India Pvt Ltd, Pulivalam'],
   ['mono','SIP','South India Pulverising Mills, Pulivalam'],
   ['img','sintex.svg','Sintex-BAPL Limited, Puduchathiram'],
   ['img','rnsolar.png','R N Solar Industry, Dindigul'],
-  ['mono','MS','M/S Morning Solar, Trichy'],
-  ['mono','AE','Axis Engineering, Dindigul'],
-  ['mono','SGP','Sri Ganesha Packers, Viralimalai'],
-  ['mono','VRM','VRM Structures India Pvt Ltd, Puzhal, Chennai'],
-  ['mono','SV','Sri Vethaa Dairy Pvt Ltd, Musiri &amp; Ulundurpet'],
+  ['local','client-morning-solar.png','M/S Morning Solar, Trichy'],
+  ['local','client-axis-engineering.png','Axis Engineering, Dindigul'],
+  ['local','client-sri-ganesha-packers.png','Sri Ganesha Packers, Viralimalai'],
+  ['local','client-vrm-structures.png','VRM Structures India Pvt Ltd, Puzhal, Chennai'],
+  ['local','client-vethaa.png','Sri Vethaa Dairy Pvt Ltd, Musiri &amp; Ulundurpet'],
   ['dark','vinir.webp','Vinir Engineering Limited, Bangalore']
 ];
-const card = ([t,v,n]) => `<div class="client">${t==='mono' ? `<div class="mono">${v}</div>` : `<img ${t==='dark'?'class="dark-logo"':''} src="../assets/${v}" alt="" loading="lazy">`}<span>${n}</span></div>`;
+const card = ([t,v,n]) => `<div class="client">${t==='mono' ? `<div class="mono">${v}</div>` : `<img ${t==='dark'?'class="dark-logo"':''} src="${t==='local'?'assets/':'../assets/'}${v}" alt="" loading="lazy">`}<span>${n}</span></div>`;
 const half1 = CLIENTS.slice(0,11).map(card).join(''), half2 = CLIENTS.slice(11).map(card).join('');
 document.getElementById('mq1').innerHTML = half1 + half1;   // doubled for a seamless loop
 document.getElementById('mq2').innerHTML = half2 + half2;
